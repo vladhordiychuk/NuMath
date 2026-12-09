@@ -1,3 +1,6 @@
+// Copyright (c) 2025-2026 Vladyslav Hordiychuk
+// SPDX-License-Identifier: MIT
+
 #include <NuBenchmarks/NuMath/Algebra/Vector/BenchmarksVector4.hpp>
 #include <NuBenchmarks/Utils/BenchmarksConfig.hpp>
 

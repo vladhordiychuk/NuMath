@@ -1,3 +1,6 @@
+// Copyright (c) 2025-2026 Vladyslav Hordiychuk
+// SPDX-License-Identifier: MIT
+
 #include <NuBenchmarks/NuMath/Algebra/Matrix/BenchmarksMatrix3x3.hpp>
 #include <NuBenchmarks/Utils/BenchmarksConfig.hpp>
 #include <NuMath/Batch/Matrix/MatrixBatch.hpp>

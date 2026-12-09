@@ -1,3 +1,6 @@
+// Copyright (c) 2025-2026 Vladyslav Hordiychuk
+// SPDX-License-Identifier: MIT
+
 // GLMBenchmarksQuaternion.cpp
 #include <NuBenchmarks/External/Algebra/Quaternion/GLMBenchmarksQuaternion.hpp>
 #include <NuBenchmarks/Utils/BenchmarksConfig.hpp>

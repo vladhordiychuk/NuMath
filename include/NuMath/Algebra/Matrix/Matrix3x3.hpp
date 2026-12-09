@@ -1,6 +1,5 @@
-// Copyright (c) 2026 Vladyslav Hordiychuk
-// All rights reserved.
-// Unauthorized copying or use of this file is strictly prohibited.
+// Copyright (c) 2025-2026 Vladyslav Hordiychuk
+// SPDX-License-Identifier: MIT
 
 #pragma once
 
@@ -8,9 +7,6 @@
 #include <NuMath/Algebra/Vector/Vector3.hpp>
 #include <NuMath/Algebra/Quaternion/Quaternion.hpp>
 #include <NuMath/Core/Common.hpp>
-
-#include <sstream>
-#include <iomanip>
 
 namespace NuMath
 {

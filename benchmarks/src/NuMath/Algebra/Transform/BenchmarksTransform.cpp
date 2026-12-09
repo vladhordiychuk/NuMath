@@ -1,3 +1,6 @@
+// Copyright (c) 2025-2026 Vladyslav Hordiychuk
+// SPDX-License-Identifier: MIT
+
 // BenchmarksTransform.cpp
 #include <NuBenchmarks/NuMath/Algebra/Transform/BenchmarksTransform.hpp>
 #include <NuBenchmarks/Utils/BenchmarksConfig.hpp>

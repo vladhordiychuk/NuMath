@@ -1,3 +1,6 @@
+// Copyright (c) 2025-2026 Vladyslav Hordiychuk
+// SPDX-License-Identifier: MIT
+
 #include <NuBenchmarks/External/Algebra/Matrix/DirectXBenchmarksMatrix4x4.hpp>
 #include <NuBenchmarks/Utils/BenchmarksConfig.hpp>
 

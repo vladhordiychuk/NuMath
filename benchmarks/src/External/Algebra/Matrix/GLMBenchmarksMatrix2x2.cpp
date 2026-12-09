@@ -1,3 +1,6 @@
+// Copyright (c) 2025-2026 Vladyslav Hordiychuk
+// SPDX-License-Identifier: MIT
+
 // GLMBenchmarksMatrix2x2.cpp
 #include <NuBenchmarks/External/Algebra/Matrix/GLMBenchmarksMatrix2x2.hpp>
 #include <NuBenchmarks/Utils/BenchmarksConfig.hpp>

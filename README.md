@@ -5,6 +5,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)
 ![SIMD](https://img.shields.io/badge/SIMD-SSE%20%7C%20AVX2%20%7C%20NEON-green.svg)
 ![Tests](https://img.shields.io/badge/Tests-146%2F146%20Passing-success.svg)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
 
 **High-performance SIMD-accelerated math library for C++20**
 
@@ -253,8 +254,6 @@ Full checklist and technical details: **[docs/ROADMAP.md](docs/ROADMAP.md)**.
 
 ## License
 
-**Proprietary License**
+**MIT License**
 
-Copyright (c) 2026 Vladyslav Hordiychuk. All rights reserved.
-
-This software is proprietary and confidential. Unauthorized copying, distribution, or use is strictly prohibited without prior written permission.
+Copyright (c) 2025-2026 Vladyslav Hordiychuk. See [LICENSE.txt](LICENSE.txt) for details.
