@@ -35,29 +35,41 @@
 
 ## 🚀 Quick Install (CMake)
 
-### Method 1: As a Subdirectory (Recommended)
+### Method 1: CMake `FetchContent` (Recommended)
+
+```cmake
+include(FetchContent)
+
+FetchContent_Declare(
+    NuMath
+    GIT_REPOSITORY https://github.com/vladhordiychuk/NuMath.git
+    GIT_TAG        v0.3.0
+)
+FetchContent_MakeAvailable(NuMath)
+
+target_link_libraries(YourGame PRIVATE NuMath::NuMath)
+```
+
+### Method 2: As a Subdirectory
 
 ```cmake
 # In your project's CMakeLists.txt
 
-# 1. Add NuEngine as subdirectory
-add_subdirectory(external/NuEngine)
+# 1. Add NuMath as subdirectory
+add_subdirectory(external/NuMath)
 
-# 2. Link NuMath to your target
-target_link_libraries(YourGame PRIVATE NuMath)
-
-# 3. Enable C++20
-target_compile_features(YourGame PUBLIC cxx_std_20)
+# 2. Link NuMath to your target (propagates C++20 and SIMD flags)
+target_link_libraries(YourGame PRIVATE NuMath::NuMath)
 ```
 
-### Method 2: Manual Include Path
+### Method 3: Manual Include Path
 
 ```cmake
-# If NuEngine is not in your project tree
+# If NuMath is not added via CMake target
 
 # 1. Add include directory
 target_include_directories(YourGame PUBLIC
-    "${NUENGINE_PATH}/NuEngine/NuMath/include"
+    "${NUMATH_PATH}/include"
 )
 
 # 2. Enable C++20
@@ -77,8 +89,8 @@ endif()
 cmake_minimum_required(VERSION 3.20)
 project(MyGame CXX)
 
-# Add NuEngine
-add_subdirectory(external/NuEngine)
+# Add NuMath
+add_subdirectory(external/NuMath)
 
 # Create your executable
 add_executable(MyGame
@@ -87,22 +99,13 @@ add_executable(MyGame
     src/Renderer.cpp
 )
 
-# Link NuMath
-target_link_libraries(MyGame PRIVATE NuMath)
-
-# C++20 + AVX2
-target_compile_features(MyGame PUBLIC cxx_std_20)
+# Link NuMath (automatically sets cxx_std_20 and SIMD flags)
+target_link_libraries(MyGame PRIVATE NuMath::NuMath)
 
 if(MSVC)
-    target_compile_options(MyGame PRIVATE 
-        /W4        # Warning level 4
-        /arch:AVX2 # Enable AVX2
-    )
+    target_compile_options(MyGame PRIVATE /W4)
 else()
-    target_compile_options(MyGame PRIVATE
-        -Wall -Wextra -Wpedantic
-        -mavx2 -mfma
-    )
+    target_compile_options(MyGame PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 ```
 
@@ -114,7 +117,7 @@ endif()
 
 ```bash
 # Copy the include directory to your project
-cp -r NuEngine/NuMath/include/NuMath /path/to/your/project/include/
+cp -r NuMath/include/NuMath /path/to/your/project/include/
 ```
 
 ### Step 2: Configure Compiler
@@ -146,6 +149,7 @@ Create `test_numath.cpp`:
 
 ```cpp
 #include <NuMath/NuMath.hpp>
+#include <NuMath/IO/Format.hpp>
 #include <iostream>
 
 int main() {
@@ -157,22 +161,22 @@ int main() {
     Vector3 result = a + b;
     
     std::cout << "Vector3 Test: " << result << std::endl;
-    // Expected: (5, 7, 9)
+    // Expected: Vector3(5.000, 7.000, 9.000)
     
     // Test Matrix4x4
-    Matrix4x4 transform = Matrix4x4::CreateTranslation({10, 0, 5});
+    Matrix4x4 transform = Matrix4x4::CreateTranslation(Vector3(10, 0, 5));
     Vector4 point(0, 0, 0, 1);
     Vector4 transformed = transform * point;
     
     std::cout << "Matrix4x4 Test: " << transformed << std::endl;
-    // Expected: (10, 0, 5, 1)
+    // Expected: Vector4(10.000, 0.000, 5.000, 1.000)
     
     // Test Color
     Color color = Color::FromSRGB(1.0f, 0.5f, 0.25f);
     uint32_t rgba = color.ToRGBA32();
     
     std::cout << "Color Test: 0x" << std::hex << rgba << std::endl;
-    // Expected: 0xFF40BCFF (or similar, depends on gamma)
+    // Expected: 0xff4080ff
     
     std::cout << "\n✅ NuMath is working correctly!" << std::endl;
     return 0;
@@ -199,9 +203,9 @@ test_numath.exe
 
 **Expected Output:**
 ```
-Vector3 Test: (5, 7, 9)
-Matrix4x4 Test: (10, 0, 5, 1)
-Color Test: 0xff40bcff
+Vector3 Test: Vector3(5.000, 7.000, 9.000)
+Matrix4x4 Test: Vector4(10.000, 0.000, 5.000, 1.000)
+Color Test: 0xff4080ff
 
 ✅ NuMath is working correctly!
 ```

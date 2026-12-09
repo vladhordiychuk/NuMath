@@ -354,6 +354,8 @@ namespace NuMath::Detail
 			constexpr int mask = (1 << Components) - 1;
 
 			NU_MATH_ASSERT((_mm_movemask_ps(comparison) & mask) == 0, "Vector division by zero or near-zero value!");
+#else
+			(void)b;
 #endif
 		}
 
@@ -1390,8 +1392,6 @@ namespace NuMath::Detail
 		// \copydoc NuMath::MatrixAPI::CreateOrthographic
 		[[nodiscard]] static NU_FORCEINLINE NuMat4 NU_VECTORCALL CreateOrthographic(float left, float right, float bottom, float top, float nearZ, float farZ) noexcept
 		{
-			NuMat4 result = {};
-
 			float rl = 1.0f / (right - left);
 			float tb = 1.0f / (top - bottom);
 			float fn = 1.0f / (farZ - nearZ);
