@@ -1,0 +1,47 @@
+# Build directories
+build/
+bin/
+out/
+x64/
+Debug/
+Release/
+cmake-build-*/
+
+# Generated documentation
+docs/doxygen/
+
+# IDE & Editor files
+.vs/
+.vscode/
+.idea/
+*.vcxproj*
+*.sln
+*.user
+*.suo
+
+# CMake files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Compiled binaries & debug symbols
+*.obj
+*.o
+*.lib
+*.a
+*.dll
+*.so
+*.dylib
+*.exe
+*.pdb
+*.ilk
+
+# Benchmarks & temporary outputs
+benchmarks_run.json
+*.log
+*.dmp
+
+# OS files
+.DS_Store
+Thumbs.db

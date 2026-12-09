@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>NuMath — Performance Benchmarks</title>
+	<link rel="icon" type="image/svg+xml" href="favicon.svg">
+	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+	<style>
+		:root {
+			--bg: #0d1117;
+			--surface: #161b22;
+			--surface-hover: #1c2128;
+			--border: #30363d;
+			--border-subtle: #21262d;
+			--text: #e6edf3;
+			--text-muted: #8b949e;
+			--text-subtle: #6e7681;
+
+			--c-batch: #3fb950;
+			--c-array: #58a6ff;
+			--c-rtm: #d29922;
+			--c-dx: #f78166;
+			--c-glm: #8b949e;
+
+			--font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+			--font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		}
+
+		* {
+			box-sizing: border-box;
+			margin: 0;
+			padding: 0;
+		}
+
+		body {
+			background: var(--bg);
+			color: var(--text);
+			font-family: var(--font-sans);
+			font-size: 14px;
+			line-height: 1.5;
+			-webkit-font-smoothing: antialiased;
+		}
+
+		a {
+			color: var(--c-array);
+			text-decoration: none;
+		}
+
+		a:hover {
+			text-decoration: underline;
+		}
+
+		.wrapper {
+			max-width: 1220px;
+			margin: 0 auto;
+			padding: 28px 24px 64px;
+		}
+
+		/* Header */
+		.topbar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 16px;
+			padding-bottom: 18px;
+			border-bottom: 1px solid var(--border);
+			margin-bottom: 20px;
+		}
+
+		.brand {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+		}
+
+		.brand h1 {
+			font-size: 22px;
+			font-weight: 600;
+			letter-spacing: -0.02em;
+			line-height: 1;
+		}
+
+		.brand .tag {
+			display: inline-flex;
+			align-items: center;
+			font-family: var(--font-mono);
+			font-size: 12px;
+			line-height: 1;
+			color: var(--text-muted);
+			background: var(--surface);
+			border: 1px solid var(--border);
+			padding: 4px 8px;
+			border-radius: 4px;
+			transform: translateY(1px);
+		}
+
+		.nav-links {
+			display: flex;
+			align-items: center;
+			gap: 20px;
+			font-size: 13px;
+			line-height: 1;
+		}
+
+		.nav-links a {
+			color: var(--text-muted);
+		}
+
+		.nav-links a:hover {
+			color: var(--text);
+			text-decoration: none;
+		}
+
+		/* Env strip */
+		.env-strip {
+			display: grid;
+			grid-template-columns: repeat(2, 1fr);
+			gap: 8px 24px;
+			padding: 14px 16px;
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			font-family: var(--font-mono);
+			font-size: 12px;
+			color: var(--text-muted);
+			margin-bottom: 16px;
+		}
+
+		.env-strip span strong {
+			color: var(--text);
+			font-weight: 500;
+		}
+
+		/* KPI Row */
+		.kpi-grid {
+			display: grid;
+			grid-template-columns: repeat(4, 1fr);
+			gap: 12px;
+			margin-bottom: 24px;
+		}
+
+		.kpi {
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			padding: 16px;
+		}
+
+		.kpi-label {
+			font-size: 12px;
+			color: var(--text-muted);
+			margin-bottom: 6px;
+		}
+
+		.kpi-value {
+			font-family: var(--font-mono);
+			font-size: 22px;
+			font-weight: 600;
+			color: var(--text);
+			font-variant-numeric: tabular-nums;
+		}
+
+		.kpi-value.accent {
+			color: var(--c-batch);
+		}
+
+		.kpi-sub {
+			font-size: 12px;
+			color: var(--text-subtle);
+			margin-top: 4px;
+		}
+
+		/* Primary Mode Switcher (Key vs All 1,599) */
+		.mode-bar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			flex-wrap: wrap;
+			gap: 12px;
+			border-bottom: 1px solid var(--border);
+			margin-bottom: 20px;
+		}
+
+		.mode-tabs {
+			display: flex;
+			gap: 4px;
+		}
+
+		.mode-btn {
+			background: transparent;
+			color: var(--text-muted);
+			border: none;
+			border-bottom: 2px solid transparent;
+			padding: 10px 16px;
+			font-family: var(--font-sans);
+			font-size: 14px;
+			font-weight: 500;
+			cursor: pointer;
+			margin-bottom: -1px;
+			transition: color 0.15s, border-color 0.15s;
+		}
+
+		.mode-btn:hover {
+			color: var(--text);
+		}
+
+		.mode-btn.active {
+			color: var(--text);
+			border-bottom-color: var(--c-array);
+		}
+
+		.mode-count {
+			font-family: var(--font-mono);
+			font-size: 11px;
+			color: var(--text-muted);
+			background: var(--surface);
+			border: 1px solid var(--border);
+			padding: 1px 6px;
+			border-radius: 10px;
+			margin-left: 6px;
+		}
+
+		/* Controls bar */
+		.controls {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			margin-bottom: 16px;
+		}
+
+		.tabs {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+		}
+
+		.tab-btn {
+			background: transparent;
+			color: var(--text-muted);
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			padding: 6px 12px;
+			font-family: var(--font-sans);
+			font-size: 13px;
+			font-weight: 500;
+			cursor: pointer;
+			transition: background 0.15s, color 0.15s, border-color 0.15s;
+		}
+
+		.tab-btn:hover {
+			background: var(--surface-hover);
+			color: var(--text);
+		}
+
+		.tab-btn.active {
+			background: var(--surface-hover);
+			color: var(--text);
+			border-color: var(--c-array);
+		}
+
+		.right-controls {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+		}
+
+		.seg-group {
+			display: flex;
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			overflow: hidden;
+		}
+
+		.seg-btn {
+			background: transparent;
+			color: var(--text-muted);
+			border: none;
+			padding: 6px 10px;
+			font-family: var(--font-mono);
+			font-size: 12px;
+			cursor: pointer;
+		}
+
+		.seg-btn + .seg-btn {
+			border-left: 1px solid var(--border);
+		}
+
+		.seg-btn.active {
+			background: var(--surface-hover);
+			color: var(--text);
+		}
+
+		/* Panel */
+		.panel {
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			padding: 20px;
+			margin-bottom: 20px;
+		}
+
+		.panel-header {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			margin-bottom: 16px;
+		}
+
+		.panel-title {
+			font-size: 15px;
+			font-weight: 600;
+		}
+
+		.panel-note {
+			font-size: 12px;
+			color: var(--text-muted);
+		}
+
+		.chart-box {
+			position: relative;
+			height: 380px;
+			width: 100%;
+		}
+
+		/* All-benchmarks filter bar */
+		.filter-bar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 10px;
+			margin-bottom: 16px;
+		}
+
+		.search-input {
+			flex: 1 1 260px;
+			background: var(--surface);
+			color: var(--text);
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			padding: 7px 12px;
+			font-family: var(--font-mono);
+			font-size: 13px;
+			outline: none;
+		}
+
+		.search-input:focus {
+			border-color: var(--c-array);
+		}
+
+		.filter-select {
+			background: var(--surface);
+			color: var(--text);
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			padding: 7px 10px;
+			font-family: var(--font-mono);
+			font-size: 12px;
+			outline: none;
+			cursor: pointer;
+		}
+
+		.filter-meta {
+			font-family: var(--font-mono);
+			font-size: 12px;
+			color: var(--text-muted);
+			margin-left: auto;
+		}
+
+		/* Table */
+		.table-wrap {
+			overflow-x: auto;
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			background: var(--surface);
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+			font-size: 13px;
+		}
+
+		th, td {
+			padding: 10px 14px;
+			text-align: right;
+			border-bottom: 1px solid var(--border-subtle);
+			white-space: nowrap;
+		}
+
+		th:first-child, td:first-child {
+			text-align: left;
+		}
+
+		th.left, td.left {
+			text-align: left;
+		}
+
+		thead th {
+			background: var(--bg);
+			color: var(--text-muted);
+			font-weight: 600;
+			font-size: 12px;
+			border-bottom: 1px solid var(--border);
+		}
+
+		thead th.sortable {
+			cursor: pointer;
+			user-select: none;
+		}
+
+		thead th.sortable:hover {
+			color: var(--text);
+		}
+
+		tbody tr:hover {
+			background: var(--surface-hover);
+		}
+
+		tbody tr:last-child td {
+			border-bottom: none;
+		}
+
+		.num {
+			font-family: var(--font-mono);
+			font-variant-numeric: tabular-nums;
+			color: var(--text-muted);
+		}
+
+		.num.best {
+			color: var(--c-batch);
+			font-weight: 600;
+		}
+
+		.num.best-other {
+			color: var(--text);
+			font-weight: 600;
+		}
+
+		.op-name {
+			font-family: var(--font-mono);
+			color: var(--text);
+			font-weight: 500;
+		}
+
+		.lib-pill {
+			display: inline-block;
+			font-family: var(--font-mono);
+			font-size: 11px;
+			padding: 2px 7px;
+			border-radius: 4px;
+			border: 1px solid var(--border);
+			background: var(--bg);
+		}
+
+		.lib-NuMath      { color: var(--c-batch); border-color: rgba(63,185,80,0.4); }
+		.lib-RTM         { color: var(--c-rtm);   border-color: rgba(210,153,34,0.4); }
+		.lib-DirectXMath { color: var(--c-dx);    border-color: rgba(247,129,102,0.4); }
+		.lib-GLM         { color: var(--c-glm);   border-color: rgba(139,148,158,0.4); }
+
+		.ratio {
+			font-family: var(--font-mono);
+			font-size: 12px;
+			color: var(--text-muted);
+		}
+
+		.ratio .win  { color: var(--c-batch); }
+		.ratio .tie  { color: var(--text-muted); }
+		.ratio .loss { color: var(--c-dx); }
+
+		.dot {
+			display: inline-block;
+			width: 8px;
+			height: 8px;
+			border-radius: 50%;
+			margin-right: 6px;
+			vertical-align: middle;
+		}
+
+		.show-more-wrap {
+			text-align: center;
+			padding: 14px;
+			border-top: 1px solid var(--border-subtle);
+		}
+
+		.hidden {
+			display: none;
+		}
+
+		/* Footer */
+		footer {
+			margin-top: 32px;
+			padding-top: 20px;
+			border-top: 1px solid var(--border-subtle);
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			gap: 12px;
+			font-size: 12px;
+			color: var(--text-subtle);
+		}
+
+		footer code {
+			font-family: var(--font-mono);
+			color: var(--text-muted);
+			background: var(--surface);
+			padding: 2px 6px;
+			border-radius: 4px;
+			border: 1px solid var(--border-subtle);
+		}
+
+		@media (max-width: 900px) {
+			.env-strip { grid-template-columns: 1fr; }
+			.kpi-grid { grid-template-columns: repeat(2, 1fr); }
+		}
+
+		@media (max-width: 560px) {
+			.kpi-grid { grid-template-columns: 1fr; }
+			.chart-box { height: 300px; }
+		}
+	</style>
+</head>
+<body>
+	<div class="wrapper">
+		<header class="topbar">
+			<div class="brand">
+				<h1>NuMath Benchmarks</h1>
+				<span class="tag">v0.3.0</span>
+			</div>
+			<nav class="nav-links">
+				<a href="index.html">API Docs</a>
+				<a href="https://github.com/vladhordiychuk/NuMath">GitHub</a>
+				<a href="https://github.com/vladhordiychuk/NuMath/blob/main/docs/BENCHMARKS.md">Markdown Report</a>
+			</nav>
+		</header>
+
+		<div class="env-strip">
+			<span><strong>CPU:</strong> x86-64 (12-core, 48 KB L1d / 1.25 MB L2 / 12 MB L3)</span>
+			<span><strong>Compiler:</strong> MSVC Release (/O2 /arch:AVX2 + FMA)</span>
+			<span><strong>Workloads:</strong> Single &amp; Batch (1,024 up to 4,000,000 elements)</span>
+			<span><strong>Metric:</strong> Google Benchmark real_time (ns, lower is better)</span>
+		</div>
+
+		<section class="kpi-grid">
+			<div class="kpi">
+				<div class="kpi-label">Benchmark Suite</div>
+				<div class="kpi-value">1,599</div>
+				<div class="kpi-sub">Cases vs RTM, DirectXMath, GLM</div>
+			</div>
+			<div class="kpi">
+				<div class="kpi-label">SoA Vector Pipelines</div>
+				<div class="kpi-value accent">1.9x–2.4x</div>
+				<div class="kpi-sub">Faster than all baselines (Add / Dot)</div>
+			</div>
+			<div class="kpi">
+				<div class="kpi-label">Quaternion Slerp / Rotate</div>
+				<div class="kpi-value accent">1.4x–2.6x</div>
+				<div class="kpi-sub">Faster than RTM, DirectXMath, GLM</div>
+			</div>
+			<div class="kpi">
+				<div class="kpi-label">Unit Test Coverage</div>
+				<div class="kpi-value">146 / 146</div>
+				<div class="kpi-sub">MSVC AVX2/SSE, GCC, Clang CI</div>
+			</div>
+		</section>
+
+		<div class="mode-bar">
+			<div class="mode-tabs">
+				<button class="mode-btn active" data-mode="key">Key Benchmarks</button>
+				<button class="mode-btn" data-mode="all">All Benchmarks <span class="mode-count">1,599</span></button>
+			</div>
+		</div>
+
+		<!-- KEY BENCHMARKS VIEW -->
+		<div id="keyView">
+			<div class="controls">
+				<div class="tabs" id="tabs"></div>
+				<div class="right-controls">
+					<div class="seg-group" title="Element count">
+						<button class="seg-btn size-btn active" data-size="1024">1,024</button>
+						<button class="seg-btn size-btn" data-size="4096">4,096</button>
+					</div>
+					<div class="seg-group" title="Y-axis scale">
+						<button class="seg-btn scale-btn active" data-scale="linear">Linear</button>
+						<button class="seg-btn scale-btn" data-scale="logarithmic">Log</button>
+					</div>
+				</div>
+			</div>
+
+			<section class="panel">
+				<div class="panel-header">
+					<div class="panel-title" id="chartTitle">Overview</div>
+					<div class="panel-note" id="chartNote">Nanoseconds — lower is better</div>
+				</div>
+				<div class="chart-box">
+					<canvas id="benchChart"></canvas>
+				</div>
+			</section>
+
+			<section class="table-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th id="opColHeader">Operation (1,024)</th>
+							<th><span class="dot" style="background:var(--c-batch)"></span>NuMath Batch / SoA</th>
+							<th><span class="dot" style="background:var(--c-array)"></span>NuMath Array</th>
+							<th><span class="dot" style="background:var(--c-rtm)"></span>RTM</th>
+							<th><span class="dot" style="background:var(--c-dx)"></span>DirectXMath</th>
+							<th><span class="dot" style="background:var(--c-glm)"></span>GLM</th>
+							<th class="left">NuMath Best vs Fastest Baseline</th>
+						</tr>
+					</thead>
+					<tbody id="tableBody"></tbody>
+				</table>
+			</section>
+		</div>
+
+		<!-- ALL 1,599 BENCHMARKS VIEW -->
+		<div id="allView" class="hidden">
+			<div class="filter-bar">
+				<input type="text" id="allSearch" class="search-input" placeholder="Search benchmark (e.g. Slerp, Mat4, SoA, Vec3Storage)...">
+				<select id="allLibFilter" class="filter-select">
+					<option value="ALL">Library: All</option>
+					<option value="NuMath">NuMath</option>
+					<option value="RTM">RTM</option>
+					<option value="DirectXMath">DirectXMath</option>
+					<option value="GLM">GLM</option>
+				</select>
+				<select id="allSizeFilter" class="filter-select">
+					<option value="ALL">Size: All</option>
+					<option value="Single">Single</option>
+					<option value="1024">1,024</option>
+					<option value="4096">4,096</option>
+					<option value="32768">32,768</option>
+					<option value="262144">262,144</option>
+					<option value="2097152">2,097,152</option>
+					<option value="4000000">4,000,000</option>
+				</select>
+				<span class="filter-meta" id="allCountMeta">1,599 / 1,599</span>
+			</div>
+
+			<section class="table-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th class="sortable" data-sort="0">Benchmark Name</th>
+							<th class="left sortable" data-sort="1">Library</th>
+							<th class="sortable" data-sort="2">Elements</th>
+							<th class="sortable" data-sort="3">Real Time</th>
+							<th class="sortable" data-sort="4">CPU Time</th>
+							<th class="sortable" data-sort="5">Iterations</th>
+						</tr>
+					</thead>
+					<tbody id="allTableBody"></tbody>
+				</table>
+				<div class="show-more-wrap hidden" id="showMoreWrap">
+					<button class="tab-btn" id="showMoreBtn">Show more rows</button>
+				</div>
+			</section>
+		</div>
+
+		<footer>
+			<div>All values are measured wall-clock <code>real_time</code> from <code>NuMathBenchmarks.exe</code> (Release, AVX2+FMA). Fastest value per row is highlighted.</div>
+			<div>Reproduce: <code>cmake --build build --config Release --target NuMathBenchmarks</code></div>
+		</footer>
+	</div>
+
+	<script>
+		const KEY_DATA = {"1024":{"overview":{"label":"Overview","title":"Key Workloads Comparison (1,024 elements)","note":"Curated highlights across SoA, Vector, Quaternion, and Matrix4x4 (ns, lower is better)","defaultScale":"logarithmic","rows":[{"op":"SoA Add","batch":177.4,"array":null,"rtm":335.9,"dx":343.4,"glm":362.5},{"op":"SoA Dot","batch":104.9,"array":null,"rtm":256.9,"dx":200.8,"glm":237.4},{"op":"Vec2 Add","batch":100.3,"array":263.2,"rtm":null,"dx":525.1,"glm":4556.2},{"op":"Vec3 Add","batch":157.9,"array":259.7,"rtm":971.3,"dx":4897.4,"glm":1712.0},{"op":"Vec4 Norm","batch":941.3,"array":944.2,"rtm":1447.0,"dx":1716.5,"glm":1499.0},{"op":"Quat Slerp","batch":null,"array":9737.4,"rtm":13342.7,"dx":21682.0,"glm":25365.1},{"op":"Quat RotVec","batch":null,"array":1735.8,"rtm":3025.2,"dx":5819.0,"glm":4454.1},{"op":"Mat4 Mul","batch":3972.7,"array":4834.6,"rtm":3972.1,"dx":3304.4,"glm":8122.9},{"op":"Mat4 Inverse","batch":5683.9,"array":6785.0,"rtm":25780.2,"dx":9891.8,"glm":6991.1}]},"soa":{"label":"SoA Pipelines","title":"Structure-of-Arrays (SoA) Pipelines (1,024 elements)","note":"8-wide AVX2 + FMA contiguous streams vs RTM, DirectXMath, and GLM SoA loops (ns, lower is better)","defaultScale":"linear","rows":[{"op":"SoA Add","batch":177.4,"array":null,"rtm":335.9,"dx":343.4,"glm":362.5},{"op":"SoA Sub","batch":171.8,"array":null,"rtm":563.9,"dx":411.9,"glm":390.0},{"op":"SoA Mul","batch":180.1,"array":null,"rtm":330.9,"dx":330.2,"glm":386.4},{"op":"SoA Dot","batch":104.9,"array":null,"rtm":256.9,"dx":200.8,"glm":237.4}]},"vec2":{"label":"Vector2","title":"Vector2 Operations (1,024 elements)","note":"NuMath Vec2Storage Batch & Vector2 Array vs DirectX::XMFLOAT2 and glm::vec2","defaultScale":"logarithmic","rows":[{"op":"Vec2 Add","batch":100.3,"array":263.2,"rtm":null,"dx":525.1,"glm":4556.2},{"op":"Vec2 Sub","batch":101.9,"array":266.9,"rtm":null,"dx":518.3,"glm":4695.7},{"op":"Vec2 Mul","batch":104.8,"array":258.9,"rtm":null,"dx":505.5,"glm":4674.5},{"op":"Vec2 Dot","batch":305.9,"array":286.7,"rtm":null,"dx":2151.0,"glm":402.1},{"op":"Vec2 Normalize","batch":892.4,"array":912.0,"rtm":null,"dx":1721.6,"glm":4924.3}]},"vec3":{"label":"Vector3","title":"Vector3 Operations (1,024 elements)","note":"NuMath Vec3Storage Batch & Vector3 Array vs RTMVector3, DirectX::XMFLOAT3, and glm::vec3","defaultScale":"logarithmic","rows":[{"op":"Vec3 Add","batch":157.9,"array":259.7,"rtm":971.3,"dx":4897.4,"glm":1712.0},{"op":"Vec3 Sub","batch":152.5,"array":278.9,"rtm":979.8,"dx":4910.9,"glm":1842.5},{"op":"Vec3 Mul","batch":161.6,"array":261.3,"rtm":967.3,"dx":4884.3,"glm":1226.6},{"op":"Vec3 Dot","batch":798.2,"array":477.3,"rtm":968.0,"dx":1460.1,"glm":606.4},{"op":"Vec3 Normalize","batch":1378.5,"array":1057.8,"rtm":1490.0,"dx":5339.2,"glm":2018.0},{"op":"Vec3 HeavyMath","batch":null,"array":1992.3,"rtm":2411.7,"dx":5746.4,"glm":2765.1}]},"vec4":{"label":"Vector4","title":"Vector4 Operations (1,024 elements)","note":"NuMath Vec4Storage Batch & Vector4 Array vs rtm::vector4f, DirectX::XMVECTOR, and glm::vec4","defaultScale":"linear","rows":[{"op":"Vec4 Add","batch":229.8,"array":252.0,"rtm":272.8,"dx":277.4,"glm":259.4},{"op":"Vec4 Sub","batch":250.7,"array":258.8,"rtm":264.0,"dx":247.8,"glm":258.0},{"op":"Vec4 Mul","batch":243.1,"array":276.5,"rtm":261.6,"dx":262.4,"glm":263.4},{"op":"Vec4 Div","batch":734.9,"array":722.3,"rtm":718.4,"dx":723.6,"glm":718.3},{"op":"Vec4 Dot","batch":535.3,"array":526.3,"rtm":525.7,"dx":1210.8,"glm":1238.8},{"op":"Vec4 Normalize","batch":941.3,"array":944.2,"rtm":1470.0,"dx":1716.5,"glm":1499.0},{"op":"Vec4 HeavyMath","batch":1823.3,"array":1781.7,"rtm":1624.4,"dx":2871.9,"glm":2580.4}]},"quat":{"label":"Quaternion","title":"Quaternion Operations (1,024 elements)","note":"NuMath::Quaternion vs RTMQuat, DirectXQuat (SIMD), and glm::quat","defaultScale":"logarithmic","rows":[{"op":"Quat Mul","batch":null,"array":1659.4,"rtm":1689.5,"dx":1698.9,"glm":3108.0},{"op":"Quat Normalize","batch":null,"array":959.9,"rtm":1997.8,"dx":1696.0,"glm":1907.7},{"op":"Quat RotateVec","batch":null,"array":1735.8,"rtm":3025.2,"dx":5819.0,"glm":4454.1},{"op":"Quat Slerp","batch":null,"array":9737.4,"rtm":13342.7,"dx":21682.0,"glm":25365.1}]},"mat3":{"label":"Matrix3x3","title":"Matrix3x3 Operations (1,024 elements)","note":"NuMath Mat3Storage Batch & Matrix3x3 Array vs glm::mat3","defaultScale":"linear","rows":[{"op":"Mat3 Add","batch":787.4,"array":1144.7,"rtm":null,"dx":null,"glm":5216.4},{"op":"Mat3 Sub","batch":784.7,"array":1129.2,"rtm":null,"dx":null,"glm":5312.0},{"op":"Mat3 Mul","batch":2946.2,"array":2720.1,"rtm":null,"dx":null,"glm":6123.6},{"op":"Mat3 Determinant","batch":1238.2,"array":1216.5,"rtm":null,"dx":null,"glm":1265.9},{"op":"Mat3 Transpose","batch":1130.8,"array":955.4,"rtm":null,"dx":null,"glm":5547.2},{"op":"Mat3 Inverse","batch":3204.0,"array":3104.3,"rtm":null,"dx":null,"glm":6566.3}]},"mat4":{"label":"Matrix4x4","title":"Matrix4x4 Operations (1,024 elements)","note":"NuMath Mat4Storage Batch & Matrix4x4 Array vs RTMMatrix4x4, DirectX::XMMATRIX, and glm::mat4","defaultScale":"logarithmic","rows":[{"op":"Mat4 Add","batch":1382.1,"array":1382.1,"rtm":null,"dx":null,"glm":6079.8},{"op":"Mat4 Sub","batch":1359.1,"array":1427.4,"rtm":null,"dx":null,"glm":6105.4},{"op":"Mat4 Mul","batch":3972.7,"array":4834.6,"rtm":3972.1,"dx":3304.4,"glm":8122.9},{"op":"Mat4 Determinant","batch":2781.9,"array":3084.9,"rtm":null,"dx":2923.4,"glm":3502.6},{"op":"Mat4 Transpose","batch":1093.2,"array":1222.9,"rtm":1242.4,"dx":2845.6,"glm":1121.4},{"op":"Mat4 Inverse","batch":5683.9,"array":6785.0,"rtm":25780.2,"dx":9891.8,"glm":6991.1}]}},"4096":{"overview":{"label":"Overview","title":"Key Workloads Comparison (4,096 elements)","note":"Curated highlights across SoA, Vector, Quaternion, and Matrix4x4 (ns, lower is better)","defaultScale":"logarithmic","rows":[{"op":"SoA Add","batch":1362.2,"array":null,"rtm":1442.2,"dx":1493.9,"glm":5132.9},{"op":"SoA Dot","batch":841.4,"array":null,"rtm":1301.0,"dx":1447.1,"glm":1341.5},{"op":"Vec2 Add","batch":839.2,"array":1397.4,"rtm":null,"dx":3101.7,"glm":18635.3},{"op":"Vec3 Add","batch":1048.3,"array":1400.7,"rtm":4005.4,"dx":19487.3,"glm":6879.9},{"op":"Vec4 Norm","batch":3797.8,"array":3793.2,"rtm":5846.9,"dx":6784.5,"glm":5801.2},{"op":"Quat Slerp","batch":null,"array":43990.6,"rtm":54187.9,"dx":86486.6,"glm":116224.6},{"op":"Quat RotVec","batch":null,"array":6799.2,"rtm":12367.2,"dx":23265.9,"glm":18151.7},{"op":"Mat4 Mul","batch":15531.7,"array":19626.1,"rtm":16500.2,"dx":13720.6,"glm":34044.8},{"op":"Mat4 Inverse","batch":23369.3,"array":25342.8,"rtm":102386.3,"dx":41437.5,"glm":27785.8}]},"soa":{"label":"SoA Pipelines","title":"Structure-of-Arrays (SoA) Pipelines (4,096 elements)","note":"8-wide AVX2 + FMA contiguous streams vs RTM, DirectXMath, and GLM SoA loops (ns, lower is better)","defaultScale":"linear","rows":[{"op":"SoA Add","batch":1362.2,"array":null,"rtm":1442.2,"dx":1493.9,"glm":5132.9},{"op":"SoA Sub","batch":1333.0,"array":null,"rtm":1541.1,"dx":1557.0,"glm":1523.4},{"op":"SoA Mul","batch":1364.2,"array":null,"rtm":1425.4,"dx":1438.2,"glm":1497.6},{"op":"SoA Dot","batch":841.4,"array":null,"rtm":1301.0,"dx":1447.1,"glm":1341.5}]},"vec2":{"label":"Vector2","title":"Vector2 Operations (4,096 elements)","note":"NuMath Vec2Storage Batch & Vector2 Array vs DirectX::XMFLOAT2 and glm::vec2","defaultScale":"logarithmic","rows":[{"op":"Vec2 Add","batch":839.2,"array":1397.4,"rtm":null,"dx":3101.7,"glm":18635.3},{"op":"Vec2 Sub","batch":701.3,"array":1400.5,"rtm":null,"dx":3022.2,"glm":18860.8},{"op":"Vec2 Mul","batch":700.4,"array":1392.5,"rtm":null,"dx":3024.6,"glm":18901.3},{"op":"Vec2 Dot","batch":1370.1,"array":1454.5,"rtm":null,"dx":5795.0,"glm":1658.7},{"op":"Vec2 Normalize","batch":3696.3,"array":3666.7,"rtm":null,"dx":6840.9,"glm":19695.2}]},"vec3":{"label":"Vector3","title":"Vector3 Operations (4,096 elements)","note":"NuMath Vec3Storage Batch & Vector3 Array vs RTMVector3, DirectX::XMFLOAT3, and glm::vec3","defaultScale":"logarithmic","rows":[{"op":"Vec3 Add","batch":1048.3,"array":1400.7,"rtm":4005.4,"dx":19487.3,"glm":6879.9},{"op":"Vec3 Sub","batch":1079.9,"array":1395.4,"rtm":3883.2,"dx":19840.9,"glm":7255.7},{"op":"Vec3 Mul","batch":1054.0,"array":1396.1,"rtm":3917.3,"dx":19421.0,"glm":5004.5},{"op":"Vec3 Dot","batch":3202.5,"array":1913.9,"rtm":3875.4,"dx":5890.1,"glm":2410.3},{"op":"Vec3 Normalize","batch":5518.3,"array":4213.2,"rtm":5964.7,"dx":21188.1,"glm":8217.0},{"op":"Vec3 HeavyMath","batch":null,"array":8078.7,"rtm":9624.8,"dx":22853.3,"glm":11486.0}]},"vec4":{"label":"Vector4","title":"Vector4 Operations (4,096 elements)","note":"NuMath Vec4Storage Batch & Vector4 Array vs rtm::vector4f, DirectX::XMVECTOR, and glm::vec4","defaultScale":"linear","rows":[{"op":"Vec4 Add","batch":1404.7,"array":1400.0,"rtm":1451.4,"dx":1413.3,"glm":1414.7},{"op":"Vec4 Sub","batch":1398.3,"array":1394.8,"rtm":1391.4,"dx":1381.2,"glm":1406.6},{"op":"Vec4 Mul","batch":1394.7,"array":1409.7,"rtm":1399.0,"dx":1397.4,"glm":1415.8},{"op":"Vec4 Div","batch":2927.5,"array":2927.7,"rtm":3002.3,"dx":2908.7,"glm":2852.1},{"op":"Vec4 Dot","batch":2103.4,"array":2261.5,"rtm":2109.7,"dx":4837.4,"glm":4839.8},{"op":"Vec4 Normalize","batch":3797.8,"array":3793.2,"rtm":5788.6,"dx":6784.5,"glm":5801.2},{"op":"Vec4 HeavyMath","batch":7194.0,"array":7098.3,"rtm":6506.1,"dx":11193.6,"glm":10045.1}]},"quat":{"label":"Quaternion","title":"Quaternion Operations (4,096 elements)","note":"NuMath::Quaternion vs RTMQuat, DirectXQuat (SIMD), and glm::quat","defaultScale":"logarithmic","rows":[{"op":"Quat Mul","batch":null,"array":6852.0,"rtm":7056.4,"dx":6783.8,"glm":12400.2},{"op":"Quat Normalize","batch":null,"array":3859.1,"rtm":7984.1,"dx":6755.4,"glm":7732.0},{"op":"Quat RotateVec","batch":null,"array":6799.2,"rtm":12367.2,"dx":23265.9,"glm":18151.7},{"op":"Quat Slerp","batch":null,"array":43990.6,"rtm":54187.9,"dx":86486.6,"glm":116224.6}]},"mat3":{"label":"Matrix3x3","title":"Matrix3x3 Operations (4,096 elements)","note":"NuMath Mat3Storage Batch & Matrix3x3 Array vs glm::mat3","defaultScale":"linear","rows":[{"op":"Mat3 Add","batch":3209.3,"array":4579.9,"rtm":null,"dx":null,"glm":21046.8},{"op":"Mat3 Sub","batch":3161.5,"array":4620.5,"rtm":null,"dx":null,"glm":21732.5},{"op":"Mat3 Mul","batch":11731.0,"array":10621.6,"rtm":null,"dx":null,"glm":27056.0},{"op":"Mat3 Determinant","batch":5033.0,"array":4856.1,"rtm":null,"dx":null,"glm":5010.8},{"op":"Mat3 Transpose","batch":4636.3,"array":3833.6,"rtm":null,"dx":null,"glm":21916.7},{"op":"Mat3 Inverse","batch":12510.9,"array":11745.3,"rtm":null,"dx":null,"glm":25048.0}]},"mat4":{"label":"Matrix4x4","title":"Matrix4x4 Operations (4,096 elements)","note":"NuMath Mat4Storage Batch & Matrix4x4 Array vs RTMMatrix4x4, DirectX::XMMATRIX, and glm::mat4","defaultScale":"logarithmic","rows":[{"op":"Mat4 Add","batch":5223.1,"array":5553.5,"rtm":null,"dx":null,"glm":23964.3},{"op":"Mat4 Sub","batch":5139.1,"array":5975.7,"rtm":null,"dx":null,"glm":24732.8},{"op":"Mat4 Mul","batch":15531.7,"array":19626.1,"rtm":16500.2,"dx":13720.6,"glm":34044.8},{"op":"Mat4 Determinant","batch":10583.2,"array":12434.8,"rtm":null,"dx":11564.4,"glm":13902.2},{"op":"Mat4 Transpose","batch":4345.1,"array":4927.3,"rtm":4932.5,"dx":11516.6,"glm":4456.0},{"op":"Mat4 Inverse","batch":23369.3,"array":25342.8,"rtm":102386.3,"dx":41437.5,"glm":27785.8}]}}};
+		const ALL_BENCHMARKS = [["glm::vec2_Array_Add","GLM","1024",4556.22,3125.0,10000],["glm::vec2_Array_Add","GLM","4096",18635.32,26157.92,1792],["glm::vec2_Array_Add","GLM","32768",153565.36,174581.01,179],["glm::vec2_Array_Add","GLM","262144",1248655.56,1736111.11,18],["glm::vec2_Array_Add","GLM","2097152",9891140.0,9375000.0,10],["glm::vec2_Array_Add","GLM","4000000",18791150.0,23437500.0,2],["glm::vec2_Array_Sub","GLM","1024",4695.67,4687.5,10000],["glm::vec2_Array_Sub","GLM","4096",18860.8,31250.0,1000],["glm::vec2_Array_Sub","GLM","32768",151352.51,174581.01,179],["glm::vec2_Array_Sub","GLM","262144",1224022.22,1736111.11,18],["glm::vec2_Array_Sub","GLM","2097152",9864175.0,11718750.0,4],["glm::vec2_Array_Sub","GLM","4000000",18764350.0,23437500.0,2],["glm::vec2_Array_Mul","GLM","1024",4674.48,4687.5,10000],["glm::vec2_Array_Mul","GLM","4096",18901.28,26157.92,1792],["glm::vec2_Array_Mul","GLM","32768",150551.96,174581.01,179],["glm::vec2_Array_Mul","GLM","262144",1228566.67,1736111.11,18],["glm::vec2_Array_Mul","GLM","2097152",9522775.0,11718750.0,4],["glm::vec2_Array_Mul","GLM","4000000",17396700.0,15625000.0,2],["glm::vec2_Array_Dot","GLM","1024",402.15,435.97,179200],["glm::vec2_Array_Dot","GLM","4096",1658.72,1743.86,17920],["glm::vec2_Array_Dot","GLM","32768",14326.62,17438.62,1792],["glm::vec2_Array_Dot","GLM","262144",121638.94,146028.04,321],["glm::vec2_Array_Dot","GLM","2097152",1809827.78,1736111.11,18],["glm::vec2_Array_Dot","GLM","4000000",3635540.0,3125000.0,10],["glm::vec2_Array_Normalize","GLM","1024",4924.26,4687.5,10000],["glm::vec2_Array_Normalize","GLM","4096",19695.2,26157.92,1792],["glm::vec2_Array_Normalize","GLM","32768",158177.65,174581.01,179],["glm::vec2_Array_Normalize","GLM","262144",1269200.0,1736111.11,18],["glm::vec2_Array_Normalize","GLM","2097152",10284340.0,9375000.0,10],["glm::vec2_Array_Normalize","GLM","4000000",19640050.0,23437500.0,2],["glm::vec2_Single_Add","GLM","Single",1.98,2.62,17920000],["glm::vec2_Single_Sub","GLM","Single",2.03,1.74,17920000],["glm::vec2_Single_Mul","GLM","Single",2.03,1.74,17920000],["glm::vec2_Single_Dot","GLM","Single",2.03,3.12,10000000],["glm::vec2_Single_Distance","GLM","Single",2.29,2.62,17920000],["glm::vec2_Single_AddAssign","GLM","Single",2.01,2.62,17920000],["glm::vec2_Single_SubAssign","GLM","Single",1.91,1.74,17920000],["glm::vec2_Single_MulAssign","GLM","Single",1.94,3.12,10000000],["glm::vec2_Single_ScalarMul","GLM","Single",1.96,1.74,17920000],["glm::vec2_Single_Div","GLM","Single",2.04,3.12,10000000],["glm::vec2_Single_ScalarMulAssign","GLM","Single",2.04,2.62,17920000],["glm::vec2_Single_DivAssign","GLM","Single",2.03,1.74,17920000],["glm::vec2_Single_Length","GLM","Single",1.79,1.74,17920000],["glm::vec2_Single_Normalize","GLM","Single",1.71,1.74,17920000],["glm::vec3_Array_HeavyMath","GLM","1024",2765.09,3125.0,10000],["glm::vec3_Array_HeavyMath","GLM","4096",11486.05,14598.26,3211],["glm::vec3_Array_HeavyMath","GLM","32768",112624.3,97352.02,321],["glm::vec3_Array_HeavyMath","GLM","262144",797776.0,781250.0,100],["glm::vec3_Array_HeavyMath","GLM","2097152",6308540.0,6250000.0,10],["glm::vec3_Array_HeavyMath","GLM","4000000",11191400.0,11718750.0,4],["glm::vec3_Array_Add","GLM","1024",1712.04,1743.86,17920],["glm::vec3_Array_Add","GLM","4096",6879.93,7812.5,10000],["glm::vec3_Array_Add","GLM","32768",57805.3,62500.0,1000],["glm::vec3_Array_Add","GLM","262144",482152.0,468750.0,100],["glm::vec3_Array_Add","GLM","2097152",4219860.0,3125000.0,10],["glm::vec3_Array_Add","GLM","4000000",9840850.0,11718750.0,4],["glm::vec3_Array_Sub","GLM","1024",1842.48,3125.0,10000],["glm::vec3_Array_Sub","GLM","4096",7255.66,7812.5,10000],["glm::vec3_Array_Sub","GLM","32768",62865.5,62500.0,1000],["glm::vec3_Array_Sub","GLM","262144",559146.0,468750.0,100],["glm::vec3_Array_Sub","GLM","2097152",4719680.0,4687500.0,10],["glm::vec3_Array_Sub","GLM","4000000",8535950.0,7812500.0,4],["glm::vec3_Array_Mul","GLM","1024",1226.56,1459.69,32113],["glm::vec3_Array_Mul","GLM","4096",5004.49,4687.5,10000],["glm::vec3_Array_Mul","GLM","32768",41390.06,43645.25,1790],["glm::vec3_Array_Mul","GLM","262144",455883.0,468750.0,100],["glm::vec3_Array_Mul","GLM","2097152",4171710.0,3125000.0,10],["glm::vec3_Array_Mul","GLM","4000000",8248325.0,11718750.0,4],["glm::vec3_Array_Dot","GLM","1024",606.39,625.0,100000],["glm::vec3_Array_Dot","GLM","4096",2410.26,3125.0,10000],["glm::vec3_Array_Dot","GLM","32768",24068.4,31250.0,1000],["glm::vec3_Array_Dot","GLM","262144",444256.67,434027.78,180],["glm::vec3_Array_Dot","GLM","2097152",3924700.0,3125000.0,10],["glm::vec3_Array_Dot","GLM","4000000",5847560.0,6250000.0,10],["glm::vec3_Array_Normalize","GLM","1024",2017.97,3125.0,10000],["glm::vec3_Array_Normalize","GLM","4096",8217.03,9375.0,10000],["glm::vec3_Array_Normalize","GLM","32768",65301.7,62500.0,1000],["glm::vec3_Array_Normalize","GLM","262144",549941.0,625000.0,100],["glm::vec3_Array_Normalize","GLM","2097152",4574025.0,7812500.0,4],["glm::vec3_Array_Normalize","GLM","4000000",8786800.0,7812500.0,4],["glm::vec3_Single_Add","GLM","Single",1.9,1.74,17920000],["glm::vec3_Single_Sub","GLM","Single",1.92,1.74,17920000],["glm::vec3_Single_Mul","GLM","Single",1.88,1.74,17920000],["glm::vec3_Single_Dot","GLM","Single",1.89,2.62,17920000],["glm::vec3_Single_Cross","GLM","Single",2.17,2.62,17920000],["glm::vec3_Single_Distance","GLM","Single",2.12,2.62,17920000],["glm::vec3_Single_AddAssign","GLM","Single",2.14,1.95,32112640],["glm::vec3_Single_SubAssign","GLM","Single",2.14,3.12,10000000],["glm::vec3_Single_MulAssign","GLM","Single",2.14,1.74,17920000],["glm::vec3_Single_ScalarMul","GLM","Single",1.9,1.74,17920000],["glm::vec3_Single_Div","GLM","Single",2.14,3.12,10000000],["glm::vec3_Single_ScalarMulAssign","GLM","Single",1.89,1.74,17920000],["glm::vec3_Single_DivAssign","GLM","Single",2.21,3.12,10000000],["glm::vec3_Single_Length","GLM","Single",1.66,1.74,17920000],["glm::vec3_Single_Normalize","GLM","Single",1.89,1.74,17920000],["GLM_SoA_Add","GLM","1024",362.48,348.77,179200],["GLM_SoA_Add","GLM","4096",5132.94,6250.0,10000],["GLM_SoA_Add","GLM","32768",21797.88,26157.92,1792],["GLM_SoA_Add","GLM","262144",339448.0,312500.0,100],["GLM_SoA_Add","GLM","2097152",3799420.0,3906250.0,20],["GLM_SoA_Add","GLM","4000000",7324960.0,7812500.0,10],["GLM_SoA_Sub","GLM","1024",390.02,468.75,100000],["GLM_SoA_Sub","GLM","4096",1523.43,1743.86,17920],["GLM_SoA_Sub","GLM","32768",22260.4,31250.0,1000],["GLM_SoA_Sub","GLM","262144",386893.89,260416.67,180],["GLM_SoA_Sub","GLM","2097152",4032550.0,3125000.0,10],["GLM_SoA_Sub","GLM","4000000",7211890.0,7812500.0,10],["GLM_SoA_Mul","GLM","1024",386.35,468.75,100000],["GLM_SoA_Mul","GLM","4096",1497.56,1743.86,17920],["GLM_SoA_Mul","GLM","32768",21910.06,24330.43,3211],["GLM_SoA_Mul","GLM","262144",371875.0,312500.0,100],["GLM_SoA_Mul","GLM","2097152",3974610.0,3125000.0,10],["GLM_SoA_Mul","GLM","4000000",7193580.0,7812500.0,10],["GLM_SoA_Dot","GLM","1024",237.43,312.5,100000],["GLM_SoA_Dot","GLM","4096",1341.51,1743.86,17920],["GLM_SoA_Dot","GLM","32768",11821.68,14598.26,3211],["GLM_SoA_Dot","GLM","262144",206036.31,174581.01,179],["GLM_SoA_Dot","GLM","2097152",2691761.11,2604166.67,18],["GLM_SoA_Dot","GLM","4000000",4974430.0,4687500.0,20],["glm::vec4_Array_Dot","GLM","1024",1238.77,1743.86,17920],["glm::vec4_Array_Dot","GLM","4096",4839.84,4687.5,10000],["glm::vec4_Array_Dot","GLM","32768",39395.3,31250.0,1000],["glm::vec4_Array_Dot","GLM","262144",362930.0,468750.0,100],["glm::vec4_Array_Dot","GLM","2097152",3333560.0,3125000.0,10],["glm::vec4_Array_Dot","GLM","4000000",6306950.0,7812500.0,4],["glm::vec4_Array_Add","GLM","1024",259.39,312.5,100000],["glm::vec4_Array_Add","GLM","4096",1414.74,1459.69,32113],["glm::vec4_Array_Add","GLM","32768",27531.28,26187.15,1790],["glm::vec4_Array_Add","GLM","262144",329168.0,312500.0,100],["glm::vec4_Array_Add","GLM","2097152",3990860.0,4687500.0,10],["glm::vec4_Array_Add","GLM","4000000",7272025.0,7812500.0,4],["glm::vec4_Array_Sub","GLM","1024",257.98,261.58,179200],["glm::vec4_Array_Sub","GLM","4096",1406.62,1743.86,17920],["glm::vec4_Array_Sub","GLM","32768",26288.9,31250.0,1000],["glm::vec4_Array_Sub","GLM","262144",343227.22,347222.22,180],["glm::vec4_Array_Sub","GLM","2097152",3974150.0,4687500.0,10],["glm::vec4_Array_Sub","GLM","4000000",7709150.0,7812500.0,4],["glm::vec4_Array_Mul","GLM","1024",263.36,174.39,179200],["glm::vec4_Array_Mul","GLM","4096",1415.84,1743.86,17920],["glm::vec4_Array_Mul","GLM","32768",28347.6,31250.0,1000],["glm::vec4_Array_Mul","GLM","262144",429986.0,468750.0,100],["glm::vec4_Array_Mul","GLM","2097152",4500320.0,4687500.0,10],["glm::vec4_Array_Mul","GLM","4000000",7334870.0,7812500.0,10],["glm::vec4_Array_Div","GLM","1024",718.27,814.57,57546],["glm::vec4_Array_Div","GLM","4096",2852.14,3125.0,10000],["glm::vec4_Array_Div","GLM","32768",36387.6,46875.0,1000],["glm::vec4_Array_Div","GLM","262144",345145.56,347222.22,180],["glm::vec4_Array_Div","GLM","2097152",3699280.0,3125000.0,10],["glm::vec4_Array_Div","GLM","4000000",7081660.0,7812500.0,10],["glm::vec4_Array_Normalize","GLM","1024",1499.02,1743.86,17920],["glm::vec4_Array_Normalize","GLM","4096",5801.16,4687.5,10000],["glm::vec4_Array_Normalize","GLM","32768",47211.2,62500.0,1000],["glm::vec4_Array_Normalize","GLM","262144",398505.0,312500.0,100],["glm::vec4_Array_Normalize","GLM","2097152",3624370.0,3125000.0,10],["glm::vec4_Array_Normalize","GLM","4000000",6899075.0,7812500.0,4],["glm::vec4_Array_HeavyMath","GLM","1024",2580.38,3125.0,10000],["glm::vec4_Array_HeavyMath","GLM","4096",10045.09,9732.17,3211],["glm::vec4_Array_HeavyMath","GLM","32768",80274.43,54347.83,575],["glm::vec4_Array_HeavyMath","GLM","262144",693690.62,976562.5,32],["glm::vec4_Array_HeavyMath","GLM","2097152",5608680.0,4687500.0,10],["glm::vec4_Array_HeavyMath","GLM","4000000",10421450.0,7812500.0,4],["glm::vec4_Single_Add","GLM","Single",1.88,1.74,17920000],["glm::vec4_Single_Sub","GLM","Single",1.97,3.12,10000000],["glm::vec4_Single_Mul","GLM","Single",1.89,1.74,17920000],["glm::vec4_Single_Dot","GLM","Single",3.34,3.49,17920000],["glm::vec4_Single_Distance","GLM","Single",3.33,3.12,10000000],["glm::vec4_Single_AddAssign","GLM","Single",1.84,2.62,17920000],["glm::vec4_Single_SubAssign","GLM","Single",1.85,1.74,17920000],["glm::vec4_Single_MulAssign","GLM","Single",1.84,1.74,17920000],["glm::vec4_Single_ScalarMul","GLM","Single",1.85,1.74,17920000],["glm::vec4_Single_Div","GLM","Single",1.85,1.74,17920000],["glm::vec4_Single_ScalarMulAssign","GLM","Single",1.85,1.74,17920000],["glm::vec4_Single_DivAssign","GLM","Single",1.84,1.74,17920000],["glm::vec4_Single_Length","GLM","Single",2.13,3.12,10000000],["glm::vec4_Single_Normalize","GLM","Single",2.07,2.62,17920000],["glm::mat4_Array_Mul","GLM","1024",8122.92,7812.5,10000],["glm::mat4_Array_Mul","GLM","4096",34044.8,31250.0,1000],["glm::mat4_Array_Mul","GLM","32768",271928.89,260416.67,180],["glm::mat4_Array_Mul","GLM","262144",2495400.0,3125000.0,10],["glm::mat4_Array_Mul","GLM","2097152",20562650.0,15625000.0,2],["glm::mat4_Array_Mul","GLM","4000000",39894600.0,46875000.0,1],["glm::mat4_Array_Add","GLM","1024",6079.76,6250.0,10000],["glm::mat4_Array_Add","GLM","4096",23964.29,26157.92,1792],["glm::mat4_Array_Add","GLM","32768",311918.89,173611.11,180],["glm::mat4_Array_Add","GLM","262144",2121220.0,2343750.0,20],["glm::mat4_Array_Add","GLM","2097152",16564600.0,15625000.0,2],["glm::mat4_Array_Add","GLM","4000000",32429300.0,31250000.0,1],["glm::mat4_Array_Sub","GLM","1024",6105.43,6250.0,10000],["glm::mat4_Array_Sub","GLM","4096",24732.8,31250.0,1000],["glm::mat4_Array_Sub","GLM","32768",214234.08,261871.51,179],["glm::mat4_Array_Sub","GLM","262144",2165927.78,1736111.11,18],["glm::mat4_Array_Sub","GLM","2097152",16037750.0,15625000.0,2],["glm::mat4_Array_Sub","GLM","4000000",30994400.0,31250000.0,1],["glm::mat4_Array_Determinant","GLM","1024",3502.6,4687.5,10000],["glm::mat4_Array_Determinant","GLM","4096",13902.18,14598.26,3211],["glm::mat4_Array_Determinant","GLM","32768",112536.7,125000.0,1000],["glm::mat4_Array_Determinant","GLM","262144",1229272.22,1736111.11,18],["glm::mat4_Array_Determinant","GLM","2097152",9910700.0,9375000.0,10],["glm::mat4_Array_Determinant","GLM","4000000",19093700.0,15625000.0,2],["glm::mat4_Array_Transpose","GLM","1024",1121.37,973.13,32113],["glm::mat4_Array_Transpose","GLM","4096",4456.03,4687.5,10000],["glm::mat4_Array_Transpose","GLM","32768",82353.89,97352.02,321],["glm::mat4_Array_Transpose","GLM","262144",1487783.33,1736111.11,18],["glm::mat4_Array_Transpose","GLM","2097152",12235425.0,15625000.0,4],["glm::mat4_Array_Transpose","GLM","4000000",24264800.0,23437500.0,2],["glm::mat4_Array_Inverse","GLM","1024",6991.14,7812.5,10000],["glm::mat4_Array_Inverse","GLM","4096",27785.8,31250.0,1000],["glm::mat4_Array_Inverse","GLM","32768",224463.0,312500.0,100],["glm::mat4_Array_Inverse","GLM","262144",2147865.0,1562500.0,20],["glm::mat4_Array_Inverse","GLM","2097152",17384200.0,23437500.0,2],["glm::mat4_Array_Inverse","GLM","4000000",33138100.0,31250000.0,1],["glm::mat4_Single_Mul","GLM","Single",3.43,3.49,17920000],["glm::mat4_Single_Determinant","GLM","Single",3.04,3.12,10000000],["glm::mat4_Single_Inverse","GLM","Single",6.79,6.98,17920000],["glm::mat3_Array_Mul","GLM","1024",6123.61,6103.52,17920],["glm::mat3_Array_Mul","GLM","4096",27056.0,26041.67,1800],["glm::mat3_Array_Mul","GLM","32768",199579.33,174581.01,179],["glm::mat3_Array_Mul","GLM","262144",1953640.0,3125000.0,10],["glm::mat3_Array_Mul","GLM","2097152",15246850.0,15625000.0,2],["glm::mat3_Array_Mul","GLM","4000000",27684700.0,31250000.0,1],["glm::mat3_Array_Add","GLM","1024",5216.38,6250.0,10000],["glm::mat3_Array_Add","GLM","4096",21046.76,26157.92,1792],["glm::mat3_Array_Add","GLM","32768",174093.3,174581.01,179],["glm::mat3_Array_Add","GLM","262144",1693588.89,1736111.11,18],["glm::mat3_Array_Add","GLM","2097152",13672150.0,15625000.0,2],["glm::mat3_Array_Add","GLM","4000000",26251200.0,31250000.0,1],["glm::mat3_Array_Sub","GLM","1024",5311.99,6103.52,17920],["glm::mat3_Array_Sub","GLM","4096",21732.53,26157.92,1792],["glm::mat3_Array_Sub","GLM","32768",174334.27,146028.04,321],["glm::mat3_Array_Sub","GLM","262144",1846550.0,1736111.11,18],["glm::mat3_Array_Sub","GLM","2097152",13683200.0,15625000.0,4],["glm::mat3_Array_Sub","GLM","4000000",26083700.0,31250000.0,1],["glm::mat3_Array_Determinant","GLM","1024",1265.87,1459.69,32113],["glm::mat3_Array_Determinant","GLM","4096",5010.78,6250.0,10000],["glm::mat3_Array_Determinant","GLM","32768",41596.04,43596.54,1792],["glm::mat3_Array_Determinant","GLM","262144",576796.0,625000.0,100],["glm::mat3_Array_Determinant","GLM","2097152",5497750.0,4687500.0,10],["glm::mat3_Array_Determinant","GLM","4000000",10335100.0,15625000.0,2],["glm::mat3_Array_Transpose","GLM","1024",5547.15,5231.58,17920],["glm::mat3_Array_Transpose","GLM","4096",21916.69,17438.62,1792],["glm::mat3_Array_Transpose","GLM","32768",176679.89,174581.01,179],["glm::mat3_Array_Transpose","GLM","262144",1539127.78,1736111.11,18],["glm::mat3_Array_Transpose","GLM","2097152",12249050.0,11718750.0,4],["glm::mat3_Array_Transpose","GLM","4000000",22934100.0,31250000.0,1],["glm::mat3_Array_Inverse","GLM","1024",6566.28,5431.0,5754],["glm::mat3_Array_Inverse","GLM","4096",25047.99,26157.92,1792],["glm::mat3_Array_Inverse","GLM","32768",201563.69,174581.01,179],["glm::mat3_Array_Inverse","GLM","262144",1752230.0,3125000.0,10],["glm::mat3_Array_Inverse","GLM","2097152",14095600.0,15625000.0,2],["glm::mat3_Array_Inverse","GLM","4000000",27599900.0,31250000.0,1],["glm::mat3_Single_Mul","GLM","Single",4.04,4.69,10000000],["glm::mat3_Single_Determinant","GLM","Single",1.99,1.74,17920000],["glm::mat3_Single_Inverse","GLM","Single",4.27,4.36,17920000],["glm::mat2_Array_Mul","GLM","1024",1130.49,1459.69,32113],["glm::mat2_Array_Mul","GLM","4096",4900.14,4687.5,10000],["glm::mat2_Array_Mul","GLM","32768",45349.05,43645.25,1790],["glm::mat2_Array_Mul","GLM","262144",455275.0,468750.0,100],["glm::mat2_Array_Mul","GLM","2097152",4463310.0,4687500.0,10],["glm::mat2_Array_Mul","GLM","4000000",8239070.0,7812500.0,10],["glm::mat2_Array_Add","GLM","1024",4889.06,5231.58,17920],["glm::mat2_Array_Add","GLM","4096",19532.09,26157.92,1792],["glm::mat2_Array_Add","GLM","32768",157340.22,174581.01,179],["glm::mat2_Array_Add","GLM","262144",1288934.37,1464843.75,32],["glm::mat2_Array_Add","GLM","2097152",10004850.0,11718750.0,4],["glm::mat2_Array_Add","GLM","4000000",18981350.0,15625000.0,2],["glm::mat2_Array_Sub","GLM","1024",4873.33,4687.5,10000],["glm::mat2_Array_Sub","GLM","4096",19039.1,31250.0,1000],["glm::mat2_Array_Sub","GLM","32768",155924.0,156250.0,1000],["glm::mat2_Array_Sub","GLM","262144",1271850.0,976562.5,32],["glm::mat2_Array_Sub","GLM","2097152",10130625.0,11718750.0,4],["glm::mat2_Array_Sub","GLM","4000000",19246200.0,31250000.0,1],["glm::mat2_Array_Determinant","GLM","1024",400.95,468.75,100000],["glm::mat2_Array_Determinant","GLM","4096",1738.73,1743.86,17920],["glm::mat2_Array_Determinant","GLM","32768",13964.68,17438.62,1792],["glm::mat2_Array_Determinant","GLM","262144",128862.8,125000.0,1000],["glm::mat2_Array_Determinant","GLM","2097152",2306422.22,2604166.67,18],["glm::mat2_Array_Determinant","GLM","4000000",4850160.0,4687500.0,10],["glm::mat2_Array_Transpose","GLM","1024",490.77,523.16,179200],["glm::mat2_Array_Transpose","GLM","4096",2591.65,3125.0,10000],["glm::mat2_Array_Transpose","GLM","32768",20681.25,26157.92,1792],["glm::mat2_Array_Transpose","GLM","262144",237732.4,174581.01,179],["glm::mat2_Array_Transpose","GLM","2097152",3403542.86,4464285.71,7],["glm::mat2_Array_Transpose","GLM","4000000",6323875.0,7812500.0,4],["glm::mat2_Array_Inverse","GLM","1024",1095.55,973.13,32113],["glm::mat2_Array_Inverse","GLM","4096",4395.37,4359.65,17920],["glm::mat2_Array_Inverse","GLM","32768",38706.2,31250.0,1000],["glm::mat2_Array_Inverse","GLM","262144",338752.78,347222.22,180],["glm::mat2_Array_Inverse","GLM","2097152",3581400.0,3125000.0,10],["glm::mat2_Array_Inverse","GLM","4000000",6797500.0,7812500.0,4],["glm::mat2_Single_Mul","GLM","Single",2.39,2.62,17920000],["glm::mat2_Single_Determinant","GLM","Single",1.43,1.46,32112640],["glm::mat2_Single_Inverse","GLM","Single",1.65,1.74,17920000],["glm::quat_Array_Mul","GLM","1024",3108.03,3487.72,17920],["glm::quat_Array_Mul","GLM","4096",12400.19,9732.17,3211],["glm::quat_Array_Mul","GLM","32768",105247.66,97352.02,321],["glm::quat_Array_Mul","GLM","262144",825362.0,781250.0,100],["glm::quat_Array_Mul","GLM","2097152",6497157.14,6696428.57,7],["glm::quat_Array_Mul","GLM","4000000",12829340.0,12500000.0,10],["glm::quat_Array_Add","GLM","1024",257.58,261.58,179200],["glm::quat_Array_Add","GLM","4096",1408.6,1743.86,17920],["glm::quat_Array_Add","GLM","32768",26789.8,31250.0,1000],["glm::quat_Array_Add","GLM","262144",365450.0,312500.0,100],["glm::quat_Array_Add","GLM","2097152",3786850.0,4687500.0,10],["glm::quat_Array_Add","GLM","4000000",6917050.0,7812500.0,10],["glm::quat_Array_Dot","GLM","1024",1186.63,1459.69,32113],["glm::quat_Array_Dot","GLM","4096",4749.49,4687.5,10000],["glm::quat_Array_Dot","GLM","32768",38556.9,46875.0,1000],["glm::quat_Array_Dot","GLM","262144",331042.0,468750.0,100],["glm::quat_Array_Dot","GLM","2097152",3448860.0,3125000.0,10],["glm::quat_Array_Dot","GLM","4000000",6129300.0,7812500.0,4],["glm::quat_Array_Normalize","GLM","1024",1907.73,1743.86,17920],["glm::quat_Array_Normalize","GLM","4096",7731.96,7812.5,10000],["glm::quat_Array_Normalize","GLM","32768",62230.61,54347.83,575],["glm::quat_Array_Normalize","GLM","262144",520481.0,468750.0,100],["glm::quat_Array_Normalize","GLM","2097152",4371300.0,4687500.0,10],["glm::quat_Array_Normalize","GLM","4000000",8432050.0,7812500.0,10],["glm::quat_Array_Inverse","GLM","1024",3021.25,3125.0,10000],["glm::quat_Array_Inverse","GLM","4096",11580.47,9732.17,3211],["glm::quat_Array_Inverse","GLM","32768",95134.98,96749.23,323],["glm::quat_Array_Inverse","GLM","262144",752122.81,822368.42,57],["glm::quat_Array_Inverse","GLM","2097152",6051680.0,6250000.0,10],["glm::quat_Array_Inverse","GLM","4000000",11518100.0,10937500.0,10],["glm::quat_Array_Slerp","GLM","1024",25365.08,26187.15,1790],["glm::quat_Array_Slerp","GLM","4096",116224.61,146028.04,321],["glm::quat_Array_Slerp","GLM","32768",970728.13,976562.5,32],["glm::quat_Array_Slerp","GLM","262144",7943850.0,7812500.0,10],["glm::quat_Array_Slerp","GLM","2097152",63304600.0,62500000.0,1],["glm::quat_Array_Slerp","GLM","4000000",123857600.0,109375000.0,1],["glm::quat_glm::vec3_Array_RotateVector","GLM","1024",4454.14,4687.5,10000],["glm::quat_glm::vec3_Array_RotateVector","GLM","4096",18151.7,31250.0,1000],["glm::quat_glm::vec3_Array_RotateVector","GLM","32768",145617.32,174581.01,179],["glm::quat_glm::vec3_Array_RotateVector","GLM","262144",1173243.75,976562.5,32],["glm::quat_glm::vec3_Array_RotateVector","GLM","2097152",9337625.0,7812500.0,4],["glm::quat_glm::vec3_Array_RotateVector","GLM","4000000",17627050.0,15625000.0,2],["glm::quat_Single_Mul","GLM","Single",2.82,3.12,10000000],["glm::quat_Single_Normalize","GLM","Single",2.58,3.12,10000000],["glm::quat_Single_Length","GLM","Single",2.55,3.12,10000000],["glm::quat_Single_Slerp","GLM","Single",22.16,26.16,1792000],["glm::quat_glm::vec3_Single_RotateVector","GLM","Single",4.06,4.69,10000000],["NuMath::Vec2Storage_Batch_Add","NuMath","1024",100.28,97.31,321126],["NuMath::Vec2Storage_Batch_Add","NuMath","4096",839.16,937.5,100000],["NuMath::Vec2Storage_Batch_Add","NuMath","32768",6024.57,6250.0,10000],["NuMath::Vec2Storage_Batch_Add","NuMath","262144",107075.5,93750.0,1000],["NuMath::Vec2Storage_Batch_Add","NuMath","2097152",1823677.78,1736111.11,18],["NuMath::Vec2Storage_Batch_Add","NuMath","4000000",3536650.0,3125000.0,10],["NuMath::Vec2Storage_Batch_Sub","NuMath","1024",101.89,109.38,1000000],["NuMath::Vec2Storage_Batch_Sub","NuMath","4096",701.32,697.54,179200],["NuMath::Vec2Storage_Batch_Sub","NuMath","32768",5704.77,6110.34,17900],["NuMath::Vec2Storage_Batch_Sub","NuMath","262144",110867.5,125000.0,1000],["NuMath::Vec2Storage_Batch_Sub","NuMath","2097152",1883566.67,2604166.67,18],["NuMath::Vec2Storage_Batch_Sub","NuMath","4000000",3681460.0,4687500.0,10],["NuMath::Vec2Storage_Batch_Mul","NuMath","1024",104.76,97.31,321126],["NuMath::Vec2Storage_Batch_Mul","NuMath","4096",700.45,814.57,57546],["NuMath::Vec2Storage_Batch_Mul","NuMath","32768",5706.47,6250.0,10000],["NuMath::Vec2Storage_Batch_Mul","NuMath","262144",112132.9,109375.0,1000],["NuMath::Vec2Storage_Batch_Mul","NuMath","2097152",1822527.78,1736111.11,18],["NuMath::Vec2Storage_Batch_Mul","NuMath","4000000",3562153.85,3605769.23,13],["NuMath::Vec2Storage_Batch_Div","NuMath","1024",367.49,468.75,100000],["NuMath::Vec2Storage_Batch_Div","NuMath","4096",1451.03,1459.69,32113],["NuMath::Vec2Storage_Batch_Div","NuMath","32768",11803.05,10937.5,10000],["NuMath::Vec2Storage_Batch_Div","NuMath","262144",113199.3,109375.0,1000],["NuMath::Vec2Storage_Batch_Div","NuMath","2097152",2040061.11,1736111.11,18],["NuMath::Vec2Storage_Batch_Div","NuMath","4000000",3552920.0,3125000.0,10],["NuMath::Vec2Storage_Batch_Dot","NuMath","1024",305.95,312.5,100000],["NuMath::Vec2Storage_Batch_Dot","NuMath","4096",1370.14,1459.69,32113],["NuMath::Vec2Storage_Batch_Dot","NuMath","32768",11129.27,14598.26,3211],["NuMath::Vec2Storage_Batch_Dot","NuMath","262144",108902.18,146028.04,321],["NuMath::Vec2Storage_Batch_Dot","NuMath","2097152",1679180.0,3125000.0,10],["NuMath::Vec2Storage_Batch_Dot","NuMath","4000000",3260300.0,3125000.0,10],["NuMath::Vec2Storage_Batch_Normalize","NuMath","1024",892.42,973.13,32113],["NuMath::Vec2Storage_Batch_Normalize","NuMath","4096",3696.35,4687.5,10000],["NuMath::Vec2Storage_Batch_Normalize","NuMath","32768",28897.1,31250.0,1000],["NuMath::Vec2Storage_Batch_Normalize","NuMath","262144",231600.0,312500.0,100],["NuMath::Vec2Storage_Batch_Normalize","NuMath","2097152",2056662.5,1953125.0,40],["NuMath::Vec2Storage_Batch_Normalize","NuMath","4000000",3916170.0,3125000.0,10],["NuMath::Vec2Storage_Batch_FastNormalize","NuMath","1024",490.05,523.16,179200],["NuMath::Vec2Storage_Batch_FastNormalize","NuMath","4096",1961.81,2615.79,17920],["NuMath::Vec2Storage_Batch_FastNormalize","NuMath","32768",15609.71,17438.62,1792],["NuMath::Vec2Storage_Batch_FastNormalize","NuMath","262144",130934.89,146028.04,321],["NuMath::Vec2Storage_Batch_FastNormalize","NuMath","2097152",1658961.11,1736111.11,18],["NuMath::Vec2Storage_Batch_FastNormalize","NuMath","4000000",3269815.38,3605769.23,13],["NuMath::Vector2_Array_Add","NuMath","1024",263.16,312.5,100000],["NuMath::Vector2_Array_Add","NuMath","4096",1397.45,1459.69,32113],["NuMath::Vector2_Array_Add","NuMath","32768",26922.46,26187.15,1790],["NuMath::Vector2_Array_Add","NuMath","262144",324361.0,312500.0,100],["NuMath::Vector2_Array_Add","NuMath","2097152",3878110.0,4687500.0,10],["NuMath::Vector2_Array_Add","NuMath","4000000",7322475.0,7812500.0,4],["NuMath::Vector2_Array_Sub","NuMath","1024",266.9,312.5,100000],["NuMath::Vector2_Array_Sub","NuMath","4096",1400.46,1459.69,32113],["NuMath::Vector2_Array_Sub","NuMath","32768",26561.17,26187.15,1790],["NuMath::Vector2_Array_Sub","NuMath","262144",354945.0,312500.0,100],["NuMath::Vector2_Array_Sub","NuMath","2097152",3877670.0,4687500.0,10],["NuMath::Vector2_Array_Sub","NuMath","4000000",7684460.0,7812500.0,10],["NuMath::Vector2_Array_Mul","NuMath","1024",258.9,312.5,100000],["NuMath::Vector2_Array_Mul","NuMath","4096",1392.48,1743.86,17920],["NuMath::Vector2_Array_Mul","NuMath","32768",25623.0,31250.0,1000],["NuMath::Vector2_Array_Mul","NuMath","262144",310415.0,312500.0,100],["NuMath::Vector2_Array_Mul","NuMath","2097152",3593005.0,3906250.0,20],["NuMath::Vector2_Array_Mul","NuMath","4000000",6923900.0,7812500.0,4],["NuMath::Vector2_Array_Div","NuMath","1024",707.55,814.57,57546],["NuMath::Vector2_Array_Div","NuMath","4096",2854.25,3125.0,10000],["NuMath::Vector2_Array_Div","NuMath","32768",35089.5,31250.0,1000],["NuMath::Vector2_Array_Div","NuMath","262144",327203.0,468750.0,100],["NuMath::Vector2_Array_Div","NuMath","2097152",3728330.0,3906250.0,20],["NuMath::Vector2_Array_Div","NuMath","4000000",7096860.0,6250000.0,10],["NuMath::Vector2_Array_Dot","NuMath","1024",286.67,312.5,100000],["NuMath::Vector2_Array_Dot","NuMath","4096",1454.5,1406.25,100000],["NuMath::Vector2_Array_Dot","NuMath","32768",12127.9,17438.62,1792],["NuMath::Vector2_Array_Dot","NuMath","262144",222633.0,312500.0,100],["NuMath::Vector2_Array_Dot","NuMath","2097152",2788670.0,3125000.0,10],["NuMath::Vector2_Array_Dot","NuMath","4000000",5384375.0,7812500.0,4],["NuMath::Vector2_Array_Normalize","NuMath","1024",912.0,937.5,100000],["NuMath::Vector2_Array_Normalize","NuMath","4096",3666.68,3487.72,17920],["NuMath::Vector2_Array_Normalize","NuMath","32768",29852.01,26187.15,1790],["NuMath::Vector2_Array_Normalize","NuMath","262144",286482.0,312500.0,100],["NuMath::Vector2_Array_Normalize","NuMath","2097152",3276870.0,3125000.0,10],["NuMath::Vector2_Array_Normalize","NuMath","4000000",6224170.0,6250000.0,10],["NuMath::Vector2_Array_FastNormalize","NuMath","1024",503.45,468.75,100000],["NuMath::Vector2_Array_FastNormalize","NuMath","4096",1977.57,3125.0,10000],["NuMath::Vector2_Array_FastNormalize","NuMath","32768",16776.67,17438.62,1792],["NuMath::Vector2_Array_FastNormalize","NuMath","262144",216027.0,312500.0,100],["NuMath::Vector2_Array_FastNormalize","NuMath","2097152",3218210.0,3125000.0,10],["NuMath::Vector2_Array_FastNormalize","NuMath","4000000",6240520.0,6250000.0,10],["NuMath::Vector2_Single_Add","NuMath","Single",1.92,1.74,17920000],["NuMath::Vector2_Single_Sub","NuMath","Single",1.89,2.62,17920000],["NuMath::Vector2_Single_Mul","NuMath","Single",1.89,1.74,17920000],["NuMath::Vector2_Single_Dot","NuMath","Single",1.89,3.12,10000000],["NuMath::Vector2_Single_Distance","NuMath","Single",1.9,1.74,17920000],["NuMath::Vector2_Single_AddAssign","NuMath","Single",1.9,2.62,17920000],["NuMath::Vector2_Single_SubAssign","NuMath","Single",1.88,1.88,100000000],["NuMath::Vector2_Single_MulAssign","NuMath","Single",1.88,2.62,17920000],["NuMath::Vector2_Single_ScalarMul","NuMath","Single",1.94,1.74,17920000],["NuMath::Vector2_Single_Div","NuMath","Single",1.89,1.74,17920000],["NuMath::Vector2_Single_ScalarMulAssign","NuMath","Single",2.02,2.62,17920000],["NuMath::Vector2_Single_DivAssign","NuMath","Single",1.87,1.74,17920000],["NuMath::Vector2_Single_Length","NuMath","Single",1.4,1.74,17920000],["NuMath::Vector2_Single_Normalize","NuMath","Single",1.65,1.74,17920000],["NuMath::Vector2_Single_FastNormalize","NuMath","Single",1.5,1.74,17920000],["NuMath::Vec3Storage_Batch_Add","NuMath","1024",157.88,174.39,179200],["NuMath::Vec3Storage_Batch_Add","NuMath","4096",1048.32,1093.75,100000],["NuMath::Vec3Storage_Batch_Add","NuMath","32768",10044.63,9732.17,3211],["NuMath::Vec3Storage_Batch_Add","NuMath","262144",211055.0,312500.0,100],["NuMath::Vec3Storage_Batch_Add","NuMath","2097152",2771640.0,3125000.0,10],["NuMath::Vec3Storage_Batch_Add","NuMath","4000000",5163542.86,4464285.71,7],["NuMath::Vec3Storage_Batch_Sub","NuMath","1024",152.49,174.39,179200],["NuMath::Vec3Storage_Batch_Sub","NuMath","4096",1079.87,1093.75,100000],["NuMath::Vec3Storage_Batch_Sub","NuMath","32768",11375.07,10937.5,10000],["NuMath::Vec3Storage_Batch_Sub","NuMath","262144",202011.11,260416.67,180],["NuMath::Vec3Storage_Batch_Sub","NuMath","2097152",2972530.0,3125000.0,10],["NuMath::Vec3Storage_Batch_Sub","NuMath","4000000",5414714.29,4464285.71,7],["NuMath::Vec3Storage_Batch_Mul","NuMath","1024",161.63,194.63,321126],["NuMath::Vec3Storage_Batch_Mul","NuMath","4096",1053.98,973.13,32113],["NuMath::Vec3Storage_Batch_Mul","NuMath","32768",10336.78,9732.17,3211],["NuMath::Vec3Storage_Batch_Mul","NuMath","262144",201456.0,312500.0,100],["NuMath::Vec3Storage_Batch_Mul","NuMath","2097152",2862280.0,3125000.0,10],["NuMath::Vec3Storage_Batch_Mul","NuMath","4000000",5434460.0,4687500.0,10],["NuMath::Vec3Storage_Batch_Div","NuMath","1024",545.73,625.0,100000],["NuMath::Vec3Storage_Batch_Div","NuMath","4096",2169.28,2615.79,17920],["NuMath::Vec3Storage_Batch_Div","NuMath","32768",17490.18,17438.62,1792],["NuMath::Vec3Storage_Batch_Div","NuMath","262144",181320.87,194704.05,321],["NuMath::Vec3Storage_Batch_Div","NuMath","2097152",2682983.33,3472222.22,18],["NuMath::Vec3Storage_Batch_Div","NuMath","4000000",5146690.0,4687500.0,10],["NuMath::Vec3Storage_Batch_Dot","NuMath","1024",798.16,781.25,100000],["NuMath::Vec3Storage_Batch_Dot","NuMath","4096",3202.54,3487.72,17920],["NuMath::Vec3Storage_Batch_Dot","NuMath","32768",27698.6,31250.0,1000],["NuMath::Vec3Storage_Batch_Dot","NuMath","262144",252378.77,261871.51,179],["NuMath::Vec3Storage_Batch_Dot","NuMath","2097152",2530427.78,2604166.67,18],["NuMath::Vec3Storage_Batch_Dot","NuMath","4000000",4817800.0,4687500.0,10],["NuMath::Vec3Storage_Batch_Cross","NuMath","1024",1445.08,1459.69,32113],["NuMath::Vec3Storage_Batch_Cross","NuMath","4096",5809.3,5431.0,5754],["NuMath::Vec3Storage_Batch_Cross","NuMath","32768",47878.4,46875.0,1000],["NuMath::Vec3Storage_Batch_Cross","NuMath","262144",394691.06,436452.51,179],["NuMath::Vec3Storage_Batch_Cross","NuMath","2097152",3476900.0,3125000.0,10],["NuMath::Vec3Storage_Batch_Cross","NuMath","4000000",6650660.0,6250000.0,10],["NuMath::Vec3Storage_Batch_Normalize","NuMath","1024",1378.49,1743.86,17920],["NuMath::Vec3Storage_Batch_Normalize","NuMath","4096",5518.29,6250.0,10000],["NuMath::Vec3Storage_Batch_Normalize","NuMath","32768",44632.4,46875.0,1000],["NuMath::Vec3Storage_Batch_Normalize","NuMath","262144",358039.44,347222.22,180],["NuMath::Vec3Storage_Batch_Normalize","NuMath","2097152",3203270.0,3125000.0,10],["NuMath::Vec3Storage_Batch_Normalize","NuMath","4000000",6077280.0,6250000.0,10],["NuMath::Vec3Storage_Batch_FastNormalize","NuMath","1024",965.74,937.5,100000],["NuMath::Vec3Storage_Batch_FastNormalize","NuMath","4096",3914.74,4359.65,17920],["NuMath::Vec3Storage_Batch_FastNormalize","NuMath","32768",31025.45,34877.23,1792],["NuMath::Vec3Storage_Batch_FastNormalize","NuMath","262144",258329.0,312500.0,100],["NuMath::Vec3Storage_Batch_FastNormalize","NuMath","2097152",2856833.33,2604166.67,18],["NuMath::Vec3Storage_Batch_FastNormalize","NuMath","4000000",5227800.0,7812500.0,4],["NuMath::Vector3_Array_HeavyMath","NuMath","1024",1992.27,2615.79,17920],["NuMath::Vector3_Array_HeavyMath","NuMath","4096",8078.71,7812.5,10000],["NuMath::Vector3_Array_HeavyMath","NuMath","32768",83079.79,80958.55,579],["NuMath::Vector3_Array_HeavyMath","NuMath","262144",563706.0,468750.0,100],["NuMath::Vector3_Array_HeavyMath","NuMath","2097152",4846350.0,4687500.0,10],["NuMath::Vector3_Array_HeavyMath","NuMath","4000000",9103010.0,9375000.0,10],["NuMath::Vector3_Array_Add","NuMath","1024",259.68,312.5,100000],["NuMath::Vector3_Array_Add","NuMath","4096",1400.72,1743.86,17920],["NuMath::Vector3_Array_Add","NuMath","32768",25816.1,31250.0,1000],["NuMath::Vector3_Array_Add","NuMath","262144",324158.33,260416.67,180],["NuMath::Vector3_Array_Add","NuMath","2097152",4023740.0,4687500.0,10],["NuMath::Vector3_Array_Add","NuMath","4000000",7092528.57,6696428.57,7],["NuMath::Vector3_Array_Sub","NuMath","1024",278.86,312.5,100000],["NuMath::Vector3_Array_Sub","NuMath","4096",1395.39,1459.69,32113],["NuMath::Vector3_Array_Sub","NuMath","32768",29142.6,31250.0,1000],["NuMath::Vector3_Array_Sub","NuMath","262144",337945.0,468750.0,100],["NuMath::Vector3_Array_Sub","NuMath","2097152",3925340.0,3125000.0,10],["NuMath::Vector3_Array_Sub","NuMath","4000000",7312380.0,6250000.0,10],["NuMath::Vector3_Array_Mul","NuMath","1024",261.33,312.5,100000],["NuMath::Vector3_Array_Mul","NuMath","4096",1396.1,1459.69,32113],["NuMath::Vector3_Array_Mul","NuMath","32768",27152.57,34877.23,1792],["NuMath::Vector3_Array_Mul","NuMath","262144",329536.0,312500.0,100],["NuMath::Vector3_Array_Mul","NuMath","2097152",3833240.0,3125000.0,10],["NuMath::Vector3_Array_Mul","NuMath","4000000",7526690.0,6250000.0,10],["NuMath::Vector3_Array_Div","NuMath","1024",732.56,784.74,179200],["NuMath::Vector3_Array_Div","NuMath","4096",2919.36,3125.0,10000],["NuMath::Vector3_Array_Div","NuMath","32768",35874.2,46875.0,1000],["NuMath::Vector3_Array_Div","NuMath","262144",349952.0,312500.0,100],["NuMath::Vector3_Array_Div","NuMath","2097152",3789590.0,3125000.0,10],["NuMath::Vector3_Array_Div","NuMath","4000000",6946540.0,7812500.0,10],["NuMath::Vector3_Array_Dot","NuMath","1024",477.28,523.16,179200],["NuMath::Vector3_Array_Dot","NuMath","4096",1913.95,1743.86,17920],["NuMath::Vector3_Array_Dot","NuMath","32768",15592.8,19482.54,3208],["NuMath::Vector3_Array_Dot","NuMath","262144",224125.14,261871.51,179],["NuMath::Vector3_Array_Dot","NuMath","2097152",2937910.0,3125000.0,10],["NuMath::Vector3_Array_Dot","NuMath","4000000",5621850.0,6250000.0,10],["NuMath::Vector3_Array_Normalize","NuMath","1024",1057.75,1093.75,100000],["NuMath::Vector3_Array_Normalize","NuMath","4096",4213.18,4687.5,10000],["NuMath::Vector3_Array_Normalize","NuMath","32768",34137.8,46875.0,1000],["NuMath::Vector3_Array_Normalize","NuMath","262144",308961.0,312500.0,100],["NuMath::Vector3_Array_Normalize","NuMath","2097152",3646650.0,4687500.0,10],["NuMath::Vector3_Array_Normalize","NuMath","4000000",6665700.0,7812500.0,4],["NuMath::Vector3_Array_FastNormalize","NuMath","1024",672.58,697.54,179200],["NuMath::Vector3_Array_FastNormalize","NuMath","4096",2699.75,3125.0,10000],["NuMath::Vector3_Array_FastNormalize","NuMath","32768",21980.5,31250.0,1000],["NuMath::Vector3_Array_FastNormalize","NuMath","262144",226011.0,312500.0,100],["NuMath::Vector3_Array_FastNormalize","NuMath","2097152",4759300.0,3125000.0,10],["NuMath::Vector3_Array_FastNormalize","NuMath","4000000",6350500.0,7812500.0,4],["NuMath::Vector3_Single_Add","NuMath","Single",1.89,1.74,17920000],["NuMath::Vector3_Single_Sub","NuMath","Single",1.9,1.74,17920000],["NuMath::Vector3_Single_Mul","NuMath","Single",1.88,1.74,17920000],["NuMath::Vector3_Single_Dot","NuMath","Single",1.89,1.74,17920000],["NuMath::Vector3_Single_Cross","NuMath","Single",1.89,1.74,17920000],["NuMath::Vector3_Single_Distance","NuMath","Single",1.89,1.74,17920000],["NuMath::Vector3_Single_AddAssign","NuMath","Single",1.89,2.62,17920000],["NuMath::Vector3_Single_SubAssign","NuMath","Single",1.89,1.74,17920000],["NuMath::Vector3_Single_MulAssign","NuMath","Single",1.88,2.62,17920000],["NuMath::Vector3_Single_ScalarMul","NuMath","Single",1.88,1.74,17920000],["NuMath::Vector3_Single_Div","NuMath","Single",1.92,2.62,17920000],["NuMath::Vector3_Single_ScalarMulAssign","NuMath","Single",1.89,1.95,32112640],["NuMath::Vector3_Single_DivAssign","NuMath","Single",1.89,2.62,17920000],["NuMath::Vector3_Single_Length","NuMath","Single",1.41,1.41,100000000],["NuMath::Vector3_Single_Normalize","NuMath","Single",1.64,1.74,17920000],["NuMath::Vector3_Single_FastNormalize","NuMath","Single",1.41,1.46,32112640],["Nu_SoA_Add","NuMath","1024",177.38,312.5,100000],["Nu_SoA_Add","NuMath","4096",1362.19,1459.69,32113],["Nu_SoA_Add","NuMath","32768",20000.6,31250.0,1000],["Nu_SoA_Add","NuMath","262144",266847.22,260416.67,180],["Nu_SoA_Add","NuMath","2097152",3040430.0,3125000.0,10],["Nu_SoA_Add","NuMath","4000000",5082400.0,4464285.71,7],["Nu_SoA_Sub","NuMath","1024",171.78,174.39,179200],["Nu_SoA_Sub","NuMath","4096",1333.05,1459.69,32113],["Nu_SoA_Sub","NuMath","32768",20629.0,31250.0,1000],["Nu_SoA_Sub","NuMath","262144",265251.67,260416.67,180],["Nu_SoA_Sub","NuMath","2097152",3036410.0,3125000.0,10],["Nu_SoA_Sub","NuMath","4000000",5123585.0,4687500.0,20],["Nu_SoA_Mul","NuMath","1024",180.14,261.58,179200],["Nu_SoA_Mul","NuMath","4096",1364.18,1459.69,32113],["Nu_SoA_Mul","NuMath","32768",20895.8,31250.0,1000],["Nu_SoA_Mul","NuMath","262144",279131.0,312500.0,100],["Nu_SoA_Mul","NuMath","2097152",3073090.0,3125000.0,10],["Nu_SoA_Mul","NuMath","4000000",5223830.0,4687500.0,10],["Nu_SoA_Dot","NuMath","1024",104.87,97.31,321126],["Nu_SoA_Dot","NuMath","4096",841.37,1086.09,57546],["Nu_SoA_Dot","NuMath","32768",8011.07,7812.5,10000],["Nu_SoA_Dot","NuMath","262144",185250.28,174581.01,179],["Nu_SoA_Dot","NuMath","2097152",2318055.56,1736111.11,18],["Nu_SoA_Dot","NuMath","4000000",3653220.0,3906250.0,20],["Nu_Vec4_AoS_to_SoA_Pack","NuMath","1024",244.85,312.5,100000],["Nu_Vec4_AoS_to_SoA_Pack","NuMath","4096",2268.23,3125.0,10000],["Nu_Vec4_AoS_to_SoA_Pack","NuMath","32768",17993.19,17438.62,1792],["Nu_Vec4_AoS_to_SoA_Pack","NuMath","262144",203065.92,174581.01,179],["Nu_Vec4_AoS_to_SoA_Pack","NuMath","2097152",2637900.0,3125000.0,10],["Nu_Vec4_AoS_to_SoA_Pack","NuMath","4000000",5154290.0,6250000.0,10],["Nu_Vec4_SoA_to_AoS_Unpack","NuMath","1024",246.9,312.5,100000],["Nu_Vec4_SoA_to_AoS_Unpack","NuMath","4096",1203.03,1459.69,32113],["Nu_Vec4_SoA_to_AoS_Unpack","NuMath","32768",9582.15,10937.5,10000],["Nu_Vec4_SoA_to_AoS_Unpack","NuMath","262144",184903.0,312500.0,100],["Nu_Vec4_SoA_to_AoS_Unpack","NuMath","2097152",2790140.0,3125000.0,10],["Nu_Vec4_SoA_to_AoS_Unpack","NuMath","4000000",5443650.0,4687500.0,10],["Nu_Vec4_EndToEnd_Pack_Math_Unpack","NuMath","1024",2460.24,2615.79,17920],["Nu_Vec4_EndToEnd_Pack_Math_Unpack","NuMath","4096",9731.08,9732.17,3211],["Nu_Vec4_EndToEnd_Pack_Math_Unpack","NuMath","32768",107123.13,108695.65,575],["Nu_Vec4_EndToEnd_Pack_Math_Unpack","NuMath","262144",1317655.56,1736111.11,18],["Nu_Vec4_EndToEnd_Pack_Math_Unpack","NuMath","2097152",12973700.0,15625000.0,2],["Nu_Vec4_EndToEnd_Pack_Math_Unpack","NuMath","4000000",22069950.0,23437500.0,2],["NuMath::Vec4Storage_Batch_Dot","NuMath","1024",535.27,625.0,100000],["NuMath::Vec4Storage_Batch_Dot","NuMath","4096",2103.41,2615.79,17920],["NuMath::Vec4Storage_Batch_Dot","NuMath","32768",17274.5,17438.62,1792],["NuMath::Vec4Storage_Batch_Dot","NuMath","262144",237511.0,312500.0,100],["NuMath::Vec4Storage_Batch_Dot","NuMath","2097152",3098307.69,2403846.15,13],["NuMath::Vec4Storage_Batch_Dot","NuMath","4000000",5639760.0,6250000.0,10],["NuMath::Vec4Storage_Batch_Add","NuMath","1024",229.8,312.5,100000],["NuMath::Vec4Storage_Batch_Add","NuMath","4096",1404.73,1406.25,100000],["NuMath::Vec4Storage_Batch_Add","NuMath","32768",20932.4,31250.0,1000],["NuMath::Vec4Storage_Batch_Add","NuMath","262144",315931.11,260416.67,180],["NuMath::Vec4Storage_Batch_Add","NuMath","2097152",3690430.0,3125000.0,10],["NuMath::Vec4Storage_Batch_Add","NuMath","4000000",7045100.0,7812500.0,4],["NuMath::Vec4Storage_Batch_Sub","NuMath","1024",250.71,261.58,179200],["NuMath::Vec4Storage_Batch_Sub","NuMath","4096",1398.31,1743.86,17920],["NuMath::Vec4Storage_Batch_Sub","NuMath","32768",20962.7,31250.0,1000],["NuMath::Vec4Storage_Batch_Sub","NuMath","262144",343000.0,347222.22,180],["NuMath::Vec4Storage_Batch_Sub","NuMath","2097152",3726860.0,3125000.0,10],["NuMath::Vec4Storage_Batch_Sub","NuMath","4000000",7139720.0,6250000.0,10],["NuMath::Vec4Storage_Batch_Mul","NuMath","1024",243.13,312.5,100000],["NuMath::Vec4Storage_Batch_Mul","NuMath","4096",1394.72,1459.69,32113],["NuMath::Vec4Storage_Batch_Mul","NuMath","32768",20943.8,31250.0,1000],["NuMath::Vec4Storage_Batch_Mul","NuMath","262144",342602.0,468750.0,100],["NuMath::Vec4Storage_Batch_Mul","NuMath","2097152",3778480.0,3906250.0,20],["NuMath::Vec4Storage_Batch_Mul","NuMath","4000000",7252285.71,6696428.57,7],["NuMath::Vec4Storage_Batch_Div","NuMath","1024",734.9,781.25,100000],["NuMath::Vec4Storage_Batch_Div","NuMath","4096",2927.51,3125.0,10000],["NuMath::Vec4Storage_Batch_Div","NuMath","32768",24197.49,26157.92,1792],["NuMath::Vec4Storage_Batch_Div","NuMath","262144",328556.0,312500.0,100],["NuMath::Vec4Storage_Batch_Div","NuMath","2097152",3693370.0,3906250.0,20],["NuMath::Vec4Storage_Batch_Div","NuMath","4000000",7041125.0,7812500.0,4],["NuMath::Vec4Storage_Batch_Normalize","NuMath","1024",941.26,973.13,32113],["NuMath::Vec4Storage_Batch_Normalize","NuMath","4096",3797.77,4687.5,10000],["NuMath::Vec4Storage_Batch_Normalize","NuMath","32768",30373.6,31250.0,1000],["NuMath::Vec4Storage_Batch_Normalize","NuMath","262144",274402.78,260416.67,180],["NuMath::Vec4Storage_Batch_Normalize","NuMath","2097152",3199970.0,3125000.0,10],["NuMath::Vec4Storage_Batch_Normalize","NuMath","4000000",6130110.0,6250000.0,10],["NuMath::Vec4Storage_Batch_FastNormalize","NuMath","1024",602.55,625.0,100000],["NuMath::Vec4Storage_Batch_FastNormalize","NuMath","4096",2424.61,3125.0,10000],["NuMath::Vec4Storage_Batch_FastNormalize","NuMath","32768",19717.91,26157.92,1792],["NuMath::Vec4Storage_Batch_FastNormalize","NuMath","262144",245632.0,312500.0,100],["NuMath::Vec4Storage_Batch_FastNormalize","NuMath","2097152",3251800.0,3125000.0,10],["NuMath::Vec4Storage_Batch_FastNormalize","NuMath","4000000",6332770.0,6250000.0,10],["NuMath::Vec4Storage_Batch_HeavyMath","NuMath","1024",1823.3,1743.86,17920],["NuMath::Vec4Storage_Batch_HeavyMath","NuMath","4096",7193.97,8146.51,5754],["NuMath::Vec4Storage_Batch_HeavyMath","NuMath","32768",58555.7,62500.0,1000],["NuMath::Vec4Storage_Batch_HeavyMath","NuMath","262144",521104.0,468750.0,100],["NuMath::Vec4Storage_Batch_HeavyMath","NuMath","2097152",4612070.0,4687500.0,10],["NuMath::Vec4Storage_Batch_HeavyMath","NuMath","4000000",8663310.0,7812500.0,10],["NuMath::Vector4_Array_HeavyMath","NuMath","1024",1781.69,1743.86,17920],["NuMath::Vector4_Array_HeavyMath","NuMath","4096",7098.31,8146.51,5754],["NuMath::Vector4_Array_HeavyMath","NuMath","32768",57735.0,46875.0,1000],["NuMath::Vector4_Array_HeavyMath","NuMath","262144",506704.0,625000.0,100],["NuMath::Vector4_Array_HeavyMath","NuMath","2097152",4569870.0,4687500.0,20],["NuMath::Vector4_Array_HeavyMath","NuMath","4000000",8245350.0,7812500.0,4],["NuMath::Vector4_Array_Add","NuMath","1024",251.98,312.5,100000],["NuMath::Vector4_Array_Add","NuMath","4096",1399.96,1459.69,32113],["NuMath::Vector4_Array_Add","NuMath","32768",22111.1,31250.0,1000],["NuMath::Vector4_Array_Add","NuMath","262144",359567.0,312500.0,100],["NuMath::Vector4_Array_Add","NuMath","2097152",3790700.0,4687500.0,10],["NuMath::Vector4_Array_Add","NuMath","4000000",7126900.0,6250000.0,10],["NuMath::Vector4_Array_Sub","NuMath","1024",258.77,174.39,179200],["NuMath::Vector4_Array_Sub","NuMath","4096",1394.84,1743.86,17920],["NuMath::Vector4_Array_Sub","NuMath","32768",21122.1,31250.0,1000],["NuMath::Vector4_Array_Sub","NuMath","262144",348440.0,347222.22,180],["NuMath::Vector4_Array_Sub","NuMath","2097152",3722685.71,4464285.71,7],["NuMath::Vector4_Array_Sub","NuMath","4000000",7220600.0,7812500.0,4],["NuMath::Vector4_Array_Mul","NuMath","1024",276.53,261.58,179200],["NuMath::Vector4_Array_Mul","NuMath","4096",1409.67,1743.86,17920],["NuMath::Vector4_Array_Mul","NuMath","32768",22009.32,17438.62,1792],["NuMath::Vector4_Array_Mul","NuMath","262144",326741.0,312500.0,100],["NuMath::Vector4_Array_Mul","NuMath","2097152",3758590.0,4687500.0,10],["NuMath::Vector4_Array_Mul","NuMath","4000000",7151840.0,7812500.0,10],["NuMath::Vector4_Array_Div","NuMath","1024",722.28,814.57,57546],["NuMath::Vector4_Array_Div","NuMath","4096",2927.68,3125.0,10000],["NuMath::Vector4_Array_Div","NuMath","32768",24374.4,31250.0,1000],["NuMath::Vector4_Array_Div","NuMath","262144",344006.0,468750.0,100],["NuMath::Vector4_Array_Div","NuMath","2097152",3865490.0,4687500.0,10],["NuMath::Vector4_Array_Div","NuMath","4000000",7328700.0,4687500.0,10],["NuMath::Vector4_Array_Dot","NuMath","1024",526.33,625.0,100000],["NuMath::Vector4_Array_Dot","NuMath","4096",2261.45,2615.79,17920],["NuMath::Vector4_Array_Dot","NuMath","32768",17195.59,17438.62,1792],["NuMath::Vector4_Array_Dot","NuMath","262144",225631.0,312500.0,100],["NuMath::Vector4_Array_Dot","NuMath","2097152",2928860.0,3125000.0,10],["NuMath::Vector4_Array_Dot","NuMath","4000000",5639271.43,6696428.57,7],["NuMath::Vector4_Array_Normalize","NuMath","1024",944.16,973.13,32113],["NuMath::Vector4_Array_Normalize","NuMath","4096",3793.2,3125.0,10000],["NuMath::Vector4_Array_Normalize","NuMath","32768",30430.11,34916.2,1790],["NuMath::Vector4_Array_Normalize","NuMath","262144",264441.0,312500.0,100],["NuMath::Vector4_Array_Normalize","NuMath","2097152",3237161.54,2403846.15,13],["NuMath::Vector4_Array_Normalize","NuMath","4000000",6110330.0,6250000.0,10],["NuMath::Vector4_Array_FastNormalize","NuMath","1024",624.04,625.0,100000],["NuMath::Vector4_Array_FastNormalize","NuMath","4096",2491.16,3125.0,10000],["NuMath::Vector4_Array_FastNormalize","NuMath","32768",19882.48,26157.92,1792],["NuMath::Vector4_Array_FastNormalize","NuMath","262144",238305.0,312500.0,100],["NuMath::Vector4_Array_FastNormalize","NuMath","2097152",3281784.62,3605769.23,13],["NuMath::Vector4_Array_FastNormalize","NuMath","4000000",6307250.0,4687500.0,10],["NuMath::Vector4_Single_Add","NuMath","Single",1.89,3.12,10000000],["NuMath::Vector4_Single_Sub","NuMath","Single",1.92,1.74,17920000],["NuMath::Vector4_Single_Mul","NuMath","Single",1.9,3.12,10000000],["NuMath::Vector4_Single_Dot","NuMath","Single",1.88,1.74,17920000],["NuMath::Vector4_Single_Distance","NuMath","Single",1.9,2.62,17920000],["NuMath::Vector4_Single_AddAssign","NuMath","Single",1.89,1.74,17920000],["NuMath::Vector4_Single_SubAssign","NuMath","Single",1.97,3.12,10000000],["NuMath::Vector4_Single_MulAssign","NuMath","Single",1.89,1.74,17920000],["NuMath::Vector4_Single_ScalarMul","NuMath","Single",1.98,3.12,10000000],["NuMath::Vector4_Single_Div","NuMath","Single",1.9,1.74,17920000],["NuMath::Vector4_Single_ScalarMulAssign","NuMath","Single",1.9,3.12,10000000],["NuMath::Vector4_Single_DivAssign","NuMath","Single",1.88,1.74,17920000],["NuMath::Vector4_Single_Length","NuMath","Single",1.45,1.74,17920000],["NuMath::Vector4_Single_Normalize","NuMath","Single",1.65,1.74,17920000],["NuMath::Vector4_Single_FastNormalize","NuMath","Single",1.42,1.46,32112640],["NuMath::Mat2Storage_Batch_Add","NuMath","1024",220.33,312.5,100000],["NuMath::Mat2Storage_Batch_Add","NuMath","4096",1409.22,1743.86,17920],["NuMath::Mat2Storage_Batch_Add","NuMath","32768",20771.93,26157.92,1792],["NuMath::Mat2Storage_Batch_Add","NuMath","262144",323731.0,312500.0,100],["NuMath::Mat2Storage_Batch_Add","NuMath","2097152",3770570.0,3125000.0,10],["NuMath::Mat2Storage_Batch_Add","NuMath","4000000",7878000.0,7812500.0,4],["NuMath::Mat2Storage_Batch_Sub","NuMath","1024",265.42,312.5,100000],["NuMath::Mat2Storage_Batch_Sub","NuMath","4096",1429.45,1743.86,17920],["NuMath::Mat2Storage_Batch_Sub","NuMath","32768",20968.86,26157.92,1792],["NuMath::Mat2Storage_Batch_Sub","NuMath","262144",324251.0,312500.0,100],["NuMath::Mat2Storage_Batch_Sub","NuMath","2097152",3785340.0,3125000.0,10],["NuMath::Mat2Storage_Batch_Sub","NuMath","4000000",7077875.0,7031250.0,20],["NuMath::Mat2Storage_Batch_Mul","NuMath","1024",488.17,468.75,100000],["NuMath::Mat2Storage_Batch_Mul","NuMath","4096",1954.96,3125.0,10000],["NuMath::Mat2Storage_Batch_Mul","NuMath","32768",21814.51,17438.62,1792],["NuMath::Mat2Storage_Batch_Mul","NuMath","262144",377198.0,468750.0,100],["NuMath::Mat2Storage_Batch_Mul","NuMath","2097152",4072420.0,4687500.0,10],["NuMath::Mat2Storage_Batch_Mul","NuMath","4000000",7764280.0,7812500.0,10],["NuMath::Mat2Storage_Batch_Transpose","NuMath","1024",244.1,312.5,100000],["NuMath::Mat2Storage_Batch_Transpose","NuMath","4096",1069.82,1093.75,100000],["NuMath::Mat2Storage_Batch_Transpose","NuMath","32768",8549.95,9732.17,3211],["NuMath::Mat2Storage_Batch_Transpose","NuMath","262144",184682.0,312500.0,100],["NuMath::Mat2Storage_Batch_Transpose","NuMath","2097152",3104120.0,3125000.0,10],["NuMath::Mat2Storage_Batch_Transpose","NuMath","4000000",5835857.14,4464285.71,7],["NuMath::Mat2Storage_Batch_Inverse","NuMath","1024",973.9,937.5,100000],["NuMath::Mat2Storage_Batch_Inverse","NuMath","4096",3908.78,3125.0,10000],["NuMath::Mat2Storage_Batch_Inverse","NuMath","32768",31822.18,34916.2,1790],["NuMath::Mat2Storage_Batch_Inverse","NuMath","262144",277701.68,261871.51,179],["NuMath::Mat2Storage_Batch_Inverse","NuMath","2097152",3293100.0,3125000.0,10],["NuMath::Mat2Storage_Batch_Inverse","NuMath","4000000",6305980.0,6250000.0,10],["NuMath::Mat2Storage_Batch_Determinant","NuMath","1024",410.06,468.75,100000],["NuMath::Mat2Storage_Batch_Determinant","NuMath","4096",1635.08,1743.86,17920],["NuMath::Mat2Storage_Batch_Determinant","NuMath","32768",13042.36,13078.96,17920],["NuMath::Mat2Storage_Batch_Determinant","NuMath","262144",116986.69,96749.23,323],["NuMath::Mat2Storage_Batch_Determinant","NuMath","2097152",2124730.0,1562500.0,20],["NuMath::Mat2Storage_Batch_Determinant","NuMath","4000000",4005110.0,3125000.0,10],["NuMath::Matrix2x2_Array_Mul","NuMath","1024",481.84,468.75,100000],["NuMath::Matrix2x2_Array_Mul","NuMath","4096",1995.75,1743.86,17920],["NuMath::Matrix2x2_Array_Mul","NuMath","32768",22558.9,31250.0,1000],["NuMath::Matrix2x2_Array_Mul","NuMath","262144",351998.0,312500.0,100],["NuMath::Matrix2x2_Array_Mul","NuMath","2097152",3965050.0,3125000.0,10],["NuMath::Matrix2x2_Array_Mul","NuMath","4000000",7775000.0,7812500.0,4],["NuMath::Matrix2x2_Array_Add","NuMath","1024",256.31,312.5,100000],["NuMath::Matrix2x2_Array_Add","NuMath","4096",1425.61,1459.69,32113],["NuMath::Matrix2x2_Array_Add","NuMath","32768",22279.16,17458.1,1790],["NuMath::Matrix2x2_Array_Add","NuMath","262144",335482.0,312500.0,100],["NuMath::Matrix2x2_Array_Add","NuMath","2097152",3810560.0,3125000.0,10],["NuMath::Matrix2x2_Array_Add","NuMath","4000000",7344557.14,6696428.57,7],["NuMath::Matrix2x2_Array_Sub","NuMath","1024",287.41,312.5,100000],["NuMath::Matrix2x2_Array_Sub","NuMath","4096",1401.22,1459.69,32113],["NuMath::Matrix2x2_Array_Sub","NuMath","32768",21299.2,31250.0,1000],["NuMath::Matrix2x2_Array_Sub","NuMath","262144",344831.0,312500.0,100],["NuMath::Matrix2x2_Array_Sub","NuMath","2097152",3942310.0,4687500.0,10],["NuMath::Matrix2x2_Array_Sub","NuMath","4000000",7120490.0,6250000.0,10],["NuMath::Matrix2x2_Array_Determinant","NuMath","1024",406.89,468.75,100000],["NuMath::Matrix2x2_Array_Determinant","NuMath","4096",1621.48,1743.86,17920],["NuMath::Matrix2x2_Array_Determinant","NuMath","32768",12645.41,14598.26,3211],["NuMath::Matrix2x2_Array_Determinant","NuMath","262144",112091.06,174581.01,179],["NuMath::Matrix2x2_Array_Determinant","NuMath","2097152",2015016.67,1736111.11,18],["NuMath::Matrix2x2_Array_Determinant","NuMath","4000000",3951876.92,3605769.23,13],["NuMath::Matrix2x2_Array_Transpose","NuMath","1024",256.21,261.58,179200],["NuMath::Matrix2x2_Array_Transpose","NuMath","4096",1071.96,1459.69,32113],["NuMath::Matrix2x2_Array_Transpose","NuMath","32768",8880.5,9375.0,10000],["NuMath::Matrix2x2_Array_Transpose","NuMath","262144",189301.67,173611.11,180],["NuMath::Matrix2x2_Array_Transpose","NuMath","2097152",2997520.0,3125000.0,10],["NuMath::Matrix2x2_Array_Transpose","NuMath","4000000",5724750.0,6250000.0,10],["NuMath::Matrix2x2_Array_Inverse","NuMath","1024",961.47,973.13,32113],["NuMath::Matrix2x2_Array_Inverse","NuMath","4096",4983.27,4687.5,10000],["NuMath::Matrix2x2_Array_Inverse","NuMath","32768",31139.16,34916.2,1790],["NuMath::Matrix2x2_Array_Inverse","NuMath","262144",286335.0,312500.0,100],["NuMath::Matrix2x2_Array_Inverse","NuMath","2097152",3279860.0,4687500.0,10],["NuMath::Matrix2x2_Array_Inverse","NuMath","4000000",6263080.0,6250000.0,10],["NuMath::Matrix2x2_Single_Mul","NuMath","Single",1.97,3.12,10000000],["NuMath::Matrix2x2_Single_Determinant","NuMath","Single",1.41,1.46,32112640],["NuMath::Matrix2x2_Single_Inverse","NuMath","Single",1.42,1.74,17920000],["NuMath::Mat3Storage_Batch_Add","NuMath","1024",787.39,784.74,179200],["NuMath::Mat3Storage_Batch_Add","NuMath","4096",3209.25,3125.0,10000],["NuMath::Mat3Storage_Batch_Add","NuMath","32768",58856.93,52374.3,1790],["NuMath::Mat3Storage_Batch_Add","NuMath","262144",966975.0,954861.11,180],["NuMath::Mat3Storage_Batch_Add","NuMath","2097152",8564940.0,9375000.0,10],["NuMath::Mat3Storage_Batch_Add","NuMath","4000000",16106100.0,15625000.0,2],["NuMath::Mat3Storage_Batch_Sub","NuMath","1024",784.73,814.57,57546],["NuMath::Mat3Storage_Batch_Sub","NuMath","4096",3161.49,3125.0,10000],["NuMath::Mat3Storage_Batch_Sub","NuMath","32768",60231.1,62500.0,1000],["NuMath::Mat3Storage_Batch_Sub","NuMath","262144",974408.0,1093750.0,100],["NuMath::Mat3Storage_Batch_Sub","NuMath","2097152",8152420.0,7812500.0,10],["NuMath::Mat3Storage_Batch_Sub","NuMath","4000000",15894310.0,15625000.0,10],["NuMath::Mat3Storage_Batch_Mul","NuMath","1024",2946.22,3125.0,10000],["NuMath::Mat3Storage_Batch_Mul","NuMath","4096",11730.96,14598.26,3211],["NuMath::Mat3Storage_Batch_Mul","NuMath","32768",96877.26,97352.02,321],["NuMath::Mat3Storage_Batch_Mul","NuMath","262144",1104011.11,1736111.11,18],["NuMath::Mat3Storage_Batch_Mul","NuMath","2097152",9235000.0,11718750.0,4],["NuMath::Mat3Storage_Batch_Mul","NuMath","4000000",17564800.0,15625000.0,2],["NuMath::Mat3Storage_Batch_Transpose","NuMath","1024",1130.81,1459.69,32113],["NuMath::Mat3Storage_Batch_Transpose","NuMath","4096",4636.29,4687.5,10000],["NuMath::Mat3Storage_Batch_Transpose","NuMath","32768",46116.7,52374.3,1790],["NuMath::Mat3Storage_Batch_Transpose","NuMath","262144",748127.0,781250.0,100],["NuMath::Mat3Storage_Batch_Transpose","NuMath","2097152",6966000.0,6250000.0,10],["NuMath::Mat3Storage_Batch_Transpose","NuMath","4000000",13504800.0,15625000.0,2],["NuMath::Mat3Storage_Batch_Inverse","NuMath","1024",3203.98,3125.0,10000],["NuMath::Mat3Storage_Batch_Inverse","NuMath","4096",12510.88,17438.62,1792],["NuMath::Mat3Storage_Batch_Inverse","NuMath","32768",101082.9,93750.0,1000],["NuMath::Mat3Storage_Batch_Inverse","NuMath","262144",928159.37,976562.5,32],["NuMath::Mat3Storage_Batch_Inverse","NuMath","2097152",7831450.0,7812500.0,20],["NuMath::Mat3Storage_Batch_Inverse","NuMath","4000000",15184400.0,15625000.0,2],["NuMath::Mat3Storage_Batch_Determinant","NuMath","1024",1238.24,1743.86,17920],["NuMath::Mat3Storage_Batch_Determinant","NuMath","4096",5033.03,4687.5,10000],["NuMath::Mat3Storage_Batch_Determinant","NuMath","32768",42091.6,46875.0,1000],["NuMath::Mat3Storage_Batch_Determinant","NuMath","262144",442675.44,548245.61,57],["NuMath::Mat3Storage_Batch_Determinant","NuMath","2097152",4433990.0,4687500.0,10],["NuMath::Mat3Storage_Batch_Determinant","NuMath","4000000",8571900.0,15625000.0,2],["NuMath::Matrix3x3_Array_Mul","NuMath","1024",2720.12,3125.0,10000],["NuMath::Matrix3x3_Array_Mul","NuMath","4096",10621.64,9732.17,3211],["NuMath::Matrix3x3_Array_Mul","NuMath","32768",92130.9,93750.0,1000],["NuMath::Matrix3x3_Array_Mul","NuMath","262144",1469827.78,1736111.11,18],["NuMath::Matrix3x3_Array_Mul","NuMath","2097152",12552050.0,15625000.0,2],["NuMath::Matrix3x3_Array_Mul","NuMath","4000000",22809400.0,23437500.0,2],["NuMath::Matrix3x3_Array_Add","NuMath","1024",1144.7,1459.69,32113],["NuMath::Matrix3x3_Array_Add","NuMath","4096",4579.93,4687.5,10000],["NuMath::Matrix3x3_Array_Add","NuMath","32768",79977.57,97352.02,321],["NuMath::Matrix3x3_Array_Add","NuMath","262144",1395730.0,1406250.0,100],["NuMath::Matrix3x3_Array_Add","NuMath","2097152",10810975.0,11718750.0,4],["NuMath::Matrix3x3_Array_Add","NuMath","4000000",23664450.0,23437500.0,2],["NuMath::Matrix3x3_Array_Sub","NuMath","1024",1129.2,973.13,32113],["NuMath::Matrix3x3_Array_Sub","NuMath","4096",4620.46,5231.58,17920],["NuMath::Matrix3x3_Array_Sub","NuMath","32768",81982.09,108695.65,575],["NuMath::Matrix3x3_Array_Sub","NuMath","262144",1395517.5,1171875.0,40],["NuMath::Matrix3x3_Array_Sub","NuMath","2097152",11510150.0,15625000.0,2],["NuMath::Matrix3x3_Array_Sub","NuMath","4000000",21619700.0,31250000.0,1],["NuMath::Matrix3x3_Array_Determinant","NuMath","1024",1216.51,1459.69,32113],["NuMath::Matrix3x3_Array_Determinant","NuMath","4096",4856.11,3125.0,10000],["NuMath::Matrix3x3_Array_Determinant","NuMath","32768",40557.99,43645.25,1790],["NuMath::Matrix3x3_Array_Determinant","NuMath","262144",531391.0,625000.0,100],["NuMath::Matrix3x3_Array_Determinant","NuMath","2097152",4948050.0,4687500.0,10],["NuMath::Matrix3x3_Array_Determinant","NuMath","4000000",9501500.0,7812500.0,4],["NuMath::Matrix3x3_Array_Transpose","NuMath","1024",955.41,973.13,32113],["NuMath::Matrix3x3_Array_Transpose","NuMath","4096",3833.62,4687.5,10000],["NuMath::Matrix3x3_Array_Transpose","NuMath","32768",59509.9,62500.0,1000],["NuMath::Matrix3x3_Array_Transpose","NuMath","262144",1037827.78,868055.56,36],["NuMath::Matrix3x3_Array_Transpose","NuMath","2097152",9040250.0,7812500.0,4],["NuMath::Matrix3x3_Array_Transpose","NuMath","4000000",17252900.0,23437500.0,2],["NuMath::Matrix3x3_Array_Inverse","NuMath","1024",3104.26,3125.0,10000],["NuMath::Matrix3x3_Array_Inverse","NuMath","4096",11745.34,9732.17,3211],["NuMath::Matrix3x3_Array_Inverse","NuMath","32768",95556.9,109375.0,1000],["NuMath::Matrix3x3_Array_Inverse","NuMath","262144",1219242.0,1250000.0,100],["NuMath::Matrix3x3_Array_Inverse","NuMath","2097152",10067390.0,9375000.0,10],["NuMath::Matrix3x3_Array_Inverse","NuMath","4000000",18874550.0,15625000.0,2],["NuMath::Matrix3x3_Single_Mul","NuMath","Single",2.66,2.62,17920000],["NuMath::Matrix3x3_Single_Determinant","NuMath","Single",1.65,1.74,17920000],["NuMath::Matrix3x3_Single_Inverse","NuMath","Single",2.82,3.12,10000000],["NuMath::Matrix3x3_Single_Transpose","NuMath","Single",1.68,1.74,17920000],["NuMath::Matrix4x4_Array_Mul","NuMath","1024",4834.62,5231.58,17920],["NuMath::Matrix4x4_Array_Mul","NuMath","4096",19626.06,17438.62,1792],["NuMath::Matrix4x4_Array_Mul","NuMath","32768",161108.38,174581.01,179],["NuMath::Matrix4x4_Array_Mul","NuMath","262144",2091022.22,1736111.11,18],["NuMath::Matrix4x4_Array_Mul","NuMath","2097152",16343150.0,15625000.0,2],["NuMath::Matrix4x4_Array_Mul","NuMath","4000000",30796600.0,31250000.0,1],["NuMath::Matrix4x4_Array_Add","NuMath","1024",1382.09,1743.86,17920],["NuMath::Matrix4x4_Array_Add","NuMath","4096",5553.52,6250.0,10000],["NuMath::Matrix4x4_Array_Add","NuMath","32768",112939.88,97352.02,321],["NuMath::Matrix4x4_Array_Add","NuMath","262144",1778500.0,1736111.11,18],["NuMath::Matrix4x4_Array_Add","NuMath","2097152",14843750.0,15625000.0,2],["NuMath::Matrix4x4_Array_Add","NuMath","4000000",29114600.0,23437500.0,2],["NuMath::Matrix4x4_Array_Sub","NuMath","1024",1427.42,1459.69,32113],["NuMath::Matrix4x4_Array_Sub","NuMath","4096",5975.69,6250.0,10000],["NuMath::Matrix4x4_Array_Sub","NuMath","32768",112004.67,146028.04,321],["NuMath::Matrix4x4_Array_Sub","NuMath","262144",1926810.0,3125000.0,10],["NuMath::Matrix4x4_Array_Sub","NuMath","2097152",14447750.0,15625000.0,2],["NuMath::Matrix4x4_Array_Sub","NuMath","4000000",27526700.0,31250000.0,1],["NuMath::Matrix4x4_Array_Determinant","NuMath","1024",3084.88,3487.72,17920],["NuMath::Matrix4x4_Array_Determinant","NuMath","4096",12434.77,12500.0,10000],["NuMath::Matrix4x4_Array_Determinant","NuMath","32768",101583.9,93750.0,1000],["NuMath::Matrix4x4_Array_Determinant","NuMath","262144",940496.88,976562.5,32],["NuMath::Matrix4x4_Array_Determinant","NuMath","2097152",7642630.0,7812500.0,10],["NuMath::Matrix4x4_Array_Determinant","NuMath","4000000",14827700.0,15625000.0,2],["NuMath::Matrix4x4_Array_Transpose","NuMath","1024",1222.91,1459.69,32113],["NuMath::Matrix4x4_Array_Transpose","NuMath","4096",4927.3,4687.5,10000],["NuMath::Matrix4x4_Array_Transpose","NuMath","32768",80300.9,78125.0,1000],["NuMath::Matrix4x4_Array_Transpose","NuMath","262144",1518772.22,1736111.11,18],["NuMath::Matrix4x4_Array_Transpose","NuMath","2097152",12015650.0,15625000.0,2],["NuMath::Matrix4x4_Array_Transpose","NuMath","4000000",23112100.0,31250000.0,1],["NuMath::Matrix4x4_Array_Inverse","NuMath","1024",6784.97,7812.5,10000],["NuMath::Matrix4x4_Array_Inverse","NuMath","4096",25342.8,31250.0,1000],["NuMath::Matrix4x4_Array_Inverse","NuMath","32768",195794.41,261871.51,179],["NuMath::Matrix4x4_Array_Inverse","NuMath","262144",1868420.0,3125000.0,10],["NuMath::Matrix4x4_Array_Inverse","NuMath","2097152",15343550.0,15625000.0,2],["NuMath::Matrix4x4_Array_Inverse","NuMath","4000000",28920300.0,31250000.0,1],["NuMath::Mat4Storage_Batch_Add","NuMath","1024",1382.07,1743.86,17920],["NuMath::Mat4Storage_Batch_Add","NuMath","4096",5223.14,6250.0,10000],["NuMath::Mat4Storage_Batch_Add","NuMath","32768",108329.91,97352.02,321],["NuMath::Mat4Storage_Batch_Add","NuMath","262144",2001633.33,2604166.67,18],["NuMath::Mat4Storage_Batch_Add","NuMath","2097152",16117300.0,15625000.0,2],["NuMath::Mat4Storage_Batch_Add","NuMath","4000000",29770200.0,31250000.0,1],["NuMath::Mat4Storage_Batch_Sub","NuMath","1024",1359.07,1743.86,17920],["NuMath::Mat4Storage_Batch_Sub","NuMath","4096",5139.07,6250.0,10000],["NuMath::Mat4Storage_Batch_Sub","NuMath","32768",108271.96,97352.02,321],["NuMath::Mat4Storage_Batch_Sub","NuMath","262144",1975372.22,1736111.11,18],["NuMath::Mat4Storage_Batch_Sub","NuMath","2097152",16430000.0,15625000.0,2],["NuMath::Mat4Storage_Batch_Sub","NuMath","4000000",31485450.0,31250000.0,2],["NuMath::Mat4Storage_Batch_Mul","NuMath","1024",3972.69,4687.5,10000],["NuMath::Mat4Storage_Batch_Mul","NuMath","4096",15531.7,14598.26,3211],["NuMath::Mat4Storage_Batch_Mul","NuMath","32768",124985.67,146028.04,321],["NuMath::Mat4Storage_Batch_Mul","NuMath","262144",1981038.89,1736111.11,18],["NuMath::Mat4Storage_Batch_Mul","NuMath","2097152",16446850.0,15625000.0,2],["NuMath::Mat4Storage_Batch_Mul","NuMath","4000000",31514100.0,31250000.0,1],["NuMath::Mat4Storage_Batch_Transpose","NuMath","1024",1093.17,973.13,32113],["NuMath::Mat4Storage_Batch_Transpose","NuMath","4096",4345.07,4359.65,17920],["NuMath::Mat4Storage_Batch_Transpose","NuMath","32768",77794.0,78125.0,1000],["NuMath::Mat4Storage_Batch_Transpose","NuMath","262144",1500211.11,1736111.11,18],["NuMath::Mat4Storage_Batch_Transpose","NuMath","2097152",12341675.0,11718750.0,4],["NuMath::Mat4Storage_Batch_Transpose","NuMath","4000000",23240400.0,31250000.0,1],["NuMath::Mat4Storage_Batch_Inverse","NuMath","1024",5683.92,6250.0,10000],["NuMath::Mat4Storage_Batch_Inverse","NuMath","4096",23369.3,31250.0,1000],["NuMath::Mat4Storage_Batch_Inverse","NuMath","32768",183575.98,261871.51,179],["NuMath::Mat4Storage_Batch_Inverse","NuMath","262144",1635883.33,1736111.11,18],["NuMath::Mat4Storage_Batch_Inverse","NuMath","2097152",13376900.0,15625000.0,2],["NuMath::Mat4Storage_Batch_Inverse","NuMath","4000000",26957300.0,31250000.0,1],["NuMath::Mat4Storage_Batch_Determinant","NuMath","1024",2781.89,3125.0,10000],["NuMath::Mat4Storage_Batch_Determinant","NuMath","4096",10583.25,9732.17,3211],["NuMath::Mat4Storage_Batch_Determinant","NuMath","32768",86729.6,97352.02,321],["NuMath::Mat4Storage_Batch_Determinant","NuMath","262144",838425.0,976562.5,32],["NuMath::Mat4Storage_Batch_Determinant","NuMath","2097152",7016125.0,7812500.0,4],["NuMath::Mat4Storage_Batch_Determinant","NuMath","4000000",13409250.0,15625000.0,2],["NuMath::MatrixAPI::NuMat4_Single_Mul_Direct","NuMath","Single",3.83,4.36,17920000],["NuMath::Matrix4x4_Single_Mul","NuMath","Single",3.79,3.12,10000000],["NuMath::Matrix4x4_Single_Determinant","NuMath","Single",2.6,3.12,10000000],["NuMath::Matrix4x4_Single_Inverse","NuMath","Single",5.54,6.1,17920000],["NuMath::Matrix4x4_Single_Transpose","NuMath","Single",1.63,1.74,17920000],["NuMath::Quaternion_Array_Mul","NuMath","1024",1659.44,1743.86,17920],["NuMath::Quaternion_Array_Mul","NuMath","4096",6851.97,7812.5,10000],["NuMath::Quaternion_Array_Mul","NuMath","32768",54340.7,46875.0,1000],["NuMath::Quaternion_Array_Mul","NuMath","262144",493884.0,468750.0,100],["NuMath::Quaternion_Array_Mul","NuMath","2097152",4469270.0,4687500.0,10],["NuMath::Quaternion_Array_Mul","NuMath","4000000",8572370.0,7812500.0,10],["NuMath::Quaternion_Array_Add","NuMath","1024",273.2,312.5,100000],["NuMath::Quaternion_Array_Add","NuMath","4096",1414.61,1743.86,17920],["NuMath::Quaternion_Array_Add","NuMath","32768",21577.0,31250.0,1000],["NuMath::Quaternion_Array_Add","NuMath","262144",330971.11,260416.67,180],["NuMath::Quaternion_Array_Add","NuMath","2097152",3635790.0,4687500.0,10],["NuMath::Quaternion_Array_Add","NuMath","4000000",7117520.0,7812500.0,10],["NuMath::Quaternion_Array_Dot","NuMath","1024",529.66,625.0,100000],["NuMath::Quaternion_Array_Dot","NuMath","4096",2078.17,2615.79,17920],["NuMath::Quaternion_Array_Dot","NuMath","32768",17031.8,31250.0,1000],["NuMath::Quaternion_Array_Dot","NuMath","262144",266366.0,312500.0,100],["NuMath::Quaternion_Array_Dot","NuMath","2097152",3056620.0,3125000.0,10],["NuMath::Quaternion_Array_Dot","NuMath","4000000",5625850.0,6250000.0,10],["NuMath::Quaternion_Array_Normalize","NuMath","1024",959.91,973.13,32113],["NuMath::Quaternion_Array_Normalize","NuMath","4096",3859.06,4687.5,10000],["NuMath::Quaternion_Array_Normalize","NuMath","32768",31075.0,31250.0,1000],["NuMath::Quaternion_Array_Normalize","NuMath","262144",295477.09,261871.51,179],["NuMath::Quaternion_Array_Normalize","NuMath","2097152",3333870.0,3125000.0,10],["NuMath::Quaternion_Array_Normalize","NuMath","4000000",6351200.0,6696428.57,7],["NuMath::Quaternion_Array_Inverse","NuMath","1024",1290.26,1743.86,17920],["NuMath::Quaternion_Array_Inverse","NuMath","4096",3656.66,3125.0,10000],["NuMath::Quaternion_Array_Inverse","NuMath","32768",28468.5,31250.0,1000],["NuMath::Quaternion_Array_Inverse","NuMath","262144",265873.0,312500.0,100],["NuMath::Quaternion_Array_Inverse","NuMath","2097152",3296820.0,3125000.0,10],["NuMath::Quaternion_Array_Inverse","NuMath","4000000",6218860.0,6250000.0,10],["NuMath::Quaternion_Array_Slerp","NuMath","1024",9737.43,9732.17,3211],["NuMath::Quaternion_Array_Slerp","NuMath","4096",43990.6,31250.0,1000],["NuMath::Quaternion_Array_Slerp","NuMath","32768",373351.0,468750.0,100],["NuMath::Quaternion_Array_Slerp","NuMath","262144",2983790.0,3125000.0,10],["NuMath::Quaternion_Array_Slerp","NuMath","2097152",24035300.0,23437500.0,2],["NuMath::Quaternion_Array_Slerp","NuMath","4000000",45717300.0,46875000.0,1],["NuMath::Quaternion_NuMath::Vector3_Array_RotateVector","NuMath","1024",1735.79,3125.0,10000],["NuMath::Quaternion_NuMath::Vector3_Array_RotateVector","NuMath","4096",6799.17,6250.0,10000],["NuMath::Quaternion_NuMath::Vector3_Array_RotateVector","NuMath","32768",55560.9,62500.0,1000],["NuMath::Quaternion_NuMath::Vector3_Array_RotateVector","NuMath","262144",528186.27,459558.82,102],["NuMath::Quaternion_NuMath::Vector3_Array_RotateVector","NuMath","2097152",4387357.14,4464285.71,7],["NuMath::Quaternion_NuMath::Vector3_Array_RotateVector","NuMath","4000000",8176475.0,7812500.0,4],["NuMath::Quaternion_Single_Mul","NuMath","Single",2.12,1.74,17920000],["NuMath::Quaternion_Single_Normalize","NuMath","Single",1.64,1.74,17920000],["NuMath::Quaternion_Single_Length","NuMath","Single",1.42,1.74,17920000],["NuMath::Quaternion_Single_Slerp","NuMath","Single",8.55,8.76,32112640],["NuMath::Quaternion_NuMath::Vector3_Single_RotateVector","NuMath","Single",2.12,2.62,17920000],["NuMath::Transform_Array_Combine","NuMath","1024",3698.51,4687.5,10000],["NuMath::Transform_Array_Combine","NuMath","4096",14747.9,14598.26,3211],["NuMath::Transform_Array_Combine","NuMath","32768",119951.4,87290.5,358],["NuMath::Transform_Array_Combine","NuMath","262144",1587861.11,1736111.11,18],["NuMath::Transform_Array_Combine","NuMath","2097152",12837590.0,12500000.0,10],["NuMath::Transform_Array_Combine","NuMath","4000000",24186800.0,31250000.0,1],["NuMath::Transform_Array_Inverse","NuMath","1024",3735.5,4687.5,10000],["NuMath::Transform_Array_Inverse","NuMath","4096",14032.95,14598.26,3211],["NuMath::Transform_Array_Inverse","NuMath","32768",113169.47,97352.02,321],["NuMath::Transform_Array_Inverse","NuMath","262144",1226383.0,1250000.0,100],["NuMath::Transform_Array_Inverse","NuMath","2097152",10234775.0,7812500.0,4],["NuMath::Transform_Array_Inverse","NuMath","4000000",18921200.0,31250000.0,1],["NuMath::Transform_NuMath::Vector3_Array_TransformPoint","NuMath","1024",1943.63,1743.86,17920],["NuMath::Transform_NuMath::Vector3_Array_TransformPoint","NuMath","4096",7775.22,8146.51,5754],["NuMath::Transform_NuMath::Vector3_Array_TransformPoint","NuMath","32768",63728.16,69832.4,1790],["NuMath::Transform_NuMath::Vector3_Array_TransformPoint","NuMath","262144",790868.75,976562.5,32],["NuMath::Transform_NuMath::Vector3_Array_TransformPoint","NuMath","2097152",6988050.0,7812500.0,4],["NuMath::Transform_NuMath::Vector3_Array_TransformPoint","NuMath","4000000",13405300.0,15625000.0,2],["NuMath::Transform_NuMath::Vector3_Array_TransformDirection","NuMath","1024",1705.65,1743.86,17920],["NuMath::Transform_NuMath::Vector3_Array_TransformDirection","NuMath","4096",6765.88,7812.5,10000],["NuMath::Transform_NuMath::Vector3_Array_TransformDirection","NuMath","32768",55229.7,62500.0,1000],["NuMath::Transform_NuMath::Vector3_Array_TransformDirection","NuMath","262144",753615.63,976562.5,32],["NuMath::Transform_NuMath::Vector3_Array_TransformDirection","NuMath","2097152",6830800.0,6696428.57,7],["NuMath::Transform_NuMath::Vector3_Array_TransformDirection","NuMath","4000000",13088100.0,15625000.0,2],["NuMath::Transform_Array_Lerp","NuMath","1024",1689.94,1743.86,17920],["NuMath::Transform_Array_Lerp","NuMath","4096",6759.75,7812.5,10000],["NuMath::Transform_Array_Lerp","NuMath","32768",82710.8,93750.0,1000],["NuMath::Transform_Array_Lerp","NuMath","262144",1514072.22,1736111.11,18],["NuMath::Transform_Array_Lerp","NuMath","2097152",12122900.0,15625000.0,2],["NuMath::Transform_Array_Lerp","NuMath","4000000",23509700.0,31250000.0,1],["NuMath::Transform_Single_Combine","NuMath","Single",3.2,3.49,17920000],["NuMath::Transform_Single_Inverse","NuMath","Single",3.3,3.12,10000000],["NuMath::Transform_NuMath::Vector3_Single_TransformPoint","NuMath","Single",2.37,3.12,10000000],["DirectX::XMFLOAT2_Array_Dot","DirectXMath","1024",2151.03,1743.86,17920],["DirectX::XMFLOAT2_Array_Dot","DirectXMath","4096",5794.96,5431.0,5754],["DirectX::XMFLOAT2_Array_Dot","DirectXMath","32768",47249.0,46875.0,1000],["DirectX::XMFLOAT2_Array_Dot","DirectXMath","262144",376916.0,468750.0,100],["DirectX::XMFLOAT2_Array_Dot","DirectXMath","2097152",3130510.0,4687500.0,10],["DirectX::XMFLOAT2_Array_Dot","DirectXMath","4000000",6006385.71,6696428.57,7],["DirectX::XMFLOAT2_Array_Add","DirectXMath","1024",525.06,468.75,100000],["DirectX::XMFLOAT2_Array_Add","DirectXMath","4096",3101.66,3125.0,10000],["DirectX::XMFLOAT2_Array_Add","DirectXMath","32768",24936.0,31250.0,1000],["DirectX::XMFLOAT2_Array_Add","DirectXMath","262144",224475.0,312500.0,100],["DirectX::XMFLOAT2_Array_Add","DirectXMath","2097152",2466827.78,2604166.67,18],["DirectX::XMFLOAT2_Array_Add","DirectXMath","4000000",4841710.0,4687500.0,10],["DirectX::XMFLOAT2_Array_Sub","DirectXMath","1024",518.32,468.75,100000],["DirectX::XMFLOAT2_Array_Sub","DirectXMath","4096",3022.16,2618.72,17900],["DirectX::XMFLOAT2_Array_Sub","DirectXMath","32768",24551.06,26187.15,1790],["DirectX::XMFLOAT2_Array_Sub","DirectXMath","262144",226679.0,312500.0,100],["DirectX::XMFLOAT2_Array_Sub","DirectXMath","2097152",2425710.0,3125000.0,10],["DirectX::XMFLOAT2_Array_Sub","DirectXMath","4000000",4396620.0,4687500.0,20],["DirectX::XMFLOAT2_Array_Mul","DirectXMath","1024",505.45,625.0,100000],["DirectX::XMFLOAT2_Array_Mul","DirectXMath","4096",3024.61,3125.0,10000],["DirectX::XMFLOAT2_Array_Mul","DirectXMath","32768",24191.8,31250.0,1000],["DirectX::XMFLOAT2_Array_Mul","DirectXMath","262144",228583.0,312500.0,100],["DirectX::XMFLOAT2_Array_Mul","DirectXMath","2097152",2347083.33,2604166.67,18],["DirectX::XMFLOAT2_Array_Mul","DirectXMath","4000000",4631260.0,4687500.0,20],["DirectX::XMFLOAT2_Array_Normalize","DirectXMath","1024",1721.56,1743.86,17920],["DirectX::XMFLOAT2_Array_Normalize","DirectXMath","4096",6840.86,7812.5,10000],["DirectX::XMFLOAT2_Array_Normalize","DirectXMath","32768",55429.2,62500.0,1000],["DirectX::XMFLOAT2_Array_Normalize","DirectXMath","262144",449066.0,468750.0,100],["DirectX::XMFLOAT2_Array_Normalize","DirectXMath","2097152",3571930.0,3125000.0,10],["DirectX::XMFLOAT2_Array_Normalize","DirectXMath","4000000",6804140.0,6250000.0,10],["DirectX::XMFLOAT2_Single_Add","DirectXMath","Single",1.92,1.74,17920000],["DirectX::XMFLOAT2_Single_Sub","DirectXMath","Single",1.96,3.12,10000000],["DirectX::XMFLOAT2_Single_Mul","DirectXMath","Single",1.89,1.74,17920000],["DirectX::XMFLOAT2_Single_Dot","DirectXMath","Single",3.12,3.12,10000000],["DirectX::XMFLOAT2_Single_Distance","DirectXMath","Single",3.25,3.49,17920000],["DirectX::XMFLOAT2_Single_AddAssign","DirectXMath","Single",1.89,1.88,100000000],["DirectX::XMFLOAT2_Single_SubAssign","DirectXMath","Single",1.96,3.12,10000000],["DirectX::XMFLOAT2_Single_MulAssign","DirectXMath","Single",1.89,1.74,17920000],["DirectX::XMFLOAT2_Single_ScalarMul","DirectXMath","Single",1.88,2.62,17920000],["DirectX::XMFLOAT2_Single_Div","DirectXMath","Single",1.9,1.74,17920000],["DirectX::XMFLOAT2_Single_ScalarMulAssign","DirectXMath","Single",1.89,3.12,10000000],["DirectX::XMFLOAT2_Single_DivAssign","DirectXMath","Single",1.88,1.74,17920000],["DirectX::XMFLOAT2_Single_Length","DirectXMath","Single",2.04,2.62,17920000],["DirectX::XMFLOAT2_Single_Normalize","DirectXMath","Single",2.24,2.62,17920000],["DirectX::XMFLOAT3_Array_HeavyMath","DirectXMath","1024",5746.35,6250.0,10000],["DirectX::XMFLOAT3_Array_HeavyMath","DirectXMath","4096",22853.3,31250.0,1000],["DirectX::XMFLOAT3_Array_HeavyMath","DirectXMath","32768",181804.47,174581.01,179],["DirectX::XMFLOAT3_Array_HeavyMath","DirectXMath","262144",1471675.0,1562500.0,20],["DirectX::XMFLOAT3_Array_HeavyMath","DirectXMath","2097152",12332150.0,15625000.0,2],["DirectX::XMFLOAT3_Array_HeavyMath","DirectXMath","4000000",23040700.0,31250000.0,1],["DirectX::XMFLOAT3_Array_Add","DirectXMath","1024",4897.36,4687.5,10000],["DirectX::XMFLOAT3_Array_Add","DirectXMath","4096",19487.28,17438.62,1792],["DirectX::XMFLOAT3_Array_Add","DirectXMath","32768",156525.14,174581.01,179],["DirectX::XMFLOAT3_Array_Add","DirectXMath","262144",1274845.0,1562500.0,20],["DirectX::XMFLOAT3_Array_Add","DirectXMath","2097152",10146400.0,11718750.0,4],["DirectX::XMFLOAT3_Array_Add","DirectXMath","4000000",19513400.0,31250000.0,1],["DirectX::XMFLOAT3_Array_Sub","DirectXMath","1024",4910.9,4687.5,10000],["DirectX::XMFLOAT3_Array_Sub","DirectXMath","4096",19840.9,31250.0,1000],["DirectX::XMFLOAT3_Array_Sub","DirectXMath","32768",156863.69,174581.01,179],["DirectX::XMFLOAT3_Array_Sub","DirectXMath","262144",1266490.62,1464843.75,32],["DirectX::XMFLOAT3_Array_Sub","DirectXMath","2097152",10110675.0,11718750.0,4],["DirectX::XMFLOAT3_Array_Sub","DirectXMath","4000000",19282100.0,15625000.0,2],["DirectX::XMFLOAT3_Array_Mul","DirectXMath","1024",4884.27,4687.5,10000],["DirectX::XMFLOAT3_Array_Mul","DirectXMath","4096",19421.04,26157.92,1792],["DirectX::XMFLOAT3_Array_Mul","DirectXMath","32768",158600.0,174581.01,179],["DirectX::XMFLOAT3_Array_Mul","DirectXMath","262144",1352440.63,1464843.75,32],["DirectX::XMFLOAT3_Array_Mul","DirectXMath","2097152",10097675.0,7812500.0,4],["DirectX::XMFLOAT3_Array_Mul","DirectXMath","4000000",19244600.0,31250000.0,1],["DirectX::XMFLOAT3_Array_Dot","DirectXMath","1024",1460.11,1743.86,17920],["DirectX::XMFLOAT3_Array_Dot","DirectXMath","4096",5890.12,6250.0,10000],["DirectX::XMFLOAT3_Array_Dot","DirectXMath","32768",47297.8,46875.0,1000],["DirectX::XMFLOAT3_Array_Dot","DirectXMath","262144",383343.0,312500.0,100],["DirectX::XMFLOAT3_Array_Dot","DirectXMath","2097152",3330750.0,3125000.0,10],["DirectX::XMFLOAT3_Array_Dot","DirectXMath","4000000",6399500.0,7812500.0,4],["DirectX::XMFLOAT3_Array_Normalize","DirectXMath","1024",5339.23,6250.0,10000],["DirectX::XMFLOAT3_Array_Normalize","DirectXMath","4096",21188.06,26157.92,1792],["DirectX::XMFLOAT3_Array_Normalize","DirectXMath","32768",173644.69,174581.01,179],["DirectX::XMFLOAT3_Array_Normalize","DirectXMath","262144",1377775.0,1464843.75,32],["DirectX::XMFLOAT3_Array_Normalize","DirectXMath","2097152",10934950.0,15625000.0,2],["DirectX::XMFLOAT3_Array_Normalize","DirectXMath","4000000",20962800.0,31250000.0,1],["DirectX::XMFLOAT3A_Array_Add","DirectXMath","1024",5296.2,4687.5,10000],["DirectX::XMFLOAT3A_Array_Add","DirectXMath","4096",21098.55,26157.92,1792],["DirectX::XMFLOAT3A_Array_Add","DirectXMath","32768",168660.34,174581.01,179],["DirectX::XMFLOAT3A_Array_Add","DirectXMath","262144",1364018.0,1406250.0,100],["DirectX::XMFLOAT3A_Array_Add","DirectXMath","2097152",10840900.0,15625000.0,2],["DirectX::XMFLOAT3A_Array_Add","DirectXMath","4000000",20252400.0,31250000.0,1],["DirectX::XMFLOAT3A_Array_Mul","DirectXMath","1024",5109.33,6250.0,10000],["DirectX::XMFLOAT3A_Array_Mul","DirectXMath","4096",20552.18,26157.92,1792],["DirectX::XMFLOAT3A_Array_Mul","DirectXMath","32768",164543.02,174581.01,179],["DirectX::XMFLOAT3A_Array_Mul","DirectXMath","262144",1332662.5,1464843.75,32],["DirectX::XMFLOAT3A_Array_Mul","DirectXMath","2097152",10620470.0,10937500.0,10],["DirectX::XMFLOAT3A_Array_Mul","DirectXMath","4000000",20314200.0,31250000.0,1],["DirectX::XMFLOAT3A_Array_Dot","DirectXMath","1024",1292.87,1459.69,32113],["DirectX::XMFLOAT3A_Array_Dot","DirectXMath","4096",5207.61,6250.0,10000],["DirectX::XMFLOAT3A_Array_Dot","DirectXMath","32768",41513.0,46875.0,1000],["DirectX::XMFLOAT3A_Array_Dot","DirectXMath","262144",363352.0,312500.0,100],["DirectX::XMFLOAT3A_Array_Dot","DirectXMath","2097152",3428980.0,3125000.0,10],["DirectX::XMFLOAT3A_Array_Dot","DirectXMath","4000000",6435230.0,6250000.0,10],["DirectX::XMFLOAT3_Single_Add","DirectXMath","Single",2.13,2.62,17920000],["DirectX::XMFLOAT3_Single_Sub","DirectXMath","Single",2.12,2.62,17920000],["DirectX::XMFLOAT3_Single_Mul","DirectXMath","Single",2.3,2.62,17920000],["DirectX::XMFLOAT3_Single_Dot","DirectXMath","Single",3.31,3.12,10000000],["DirectX::XMFLOAT3_Single_Cross","DirectXMath","Single",2.4,2.62,17920000],["DirectX::XMFLOAT3_Single_Distance","DirectXMath","Single",3.27,3.12,10000000],["DirectX::XMFLOAT3_Single_AddAssign","DirectXMath","Single",2.46,3.12,10000000],["DirectX::XMFLOAT3_Single_SubAssign","DirectXMath","Single",2.35,2.62,17920000],["DirectX::XMFLOAT3_Single_MulAssign","DirectXMath","Single",2.41,3.12,10000000],["DirectX::XMFLOAT3_Single_ScalarMul","DirectXMath","Single",2.13,2.62,17920000],["DirectX::XMFLOAT3_Single_Div","DirectXMath","Single",2.26,2.62,17920000],["DirectX::XMFLOAT3_Single_ScalarMulAssign","DirectXMath","Single",2.14,3.12,10000000],["DirectX::XMFLOAT3_Single_DivAssign","DirectXMath","Single",2.13,2.62,17920000],["DirectX::XMFLOAT3_Single_Length","DirectXMath","Single",1.94,1.74,17920000],["DirectX::XMFLOAT3_Single_Normalize","DirectXMath","Single",2.47,3.12,10000000],["DirectX::XMFLOAT3A_Single_Add","DirectXMath","Single",2.37,1.74,17920000],["DirectX_SoA_Add","DirectXMath","1024",343.38,312.5,100000],["DirectX_SoA_Add","DirectXMath","4096",1493.94,3125.0,10000],["DirectX_SoA_Add","DirectXMath","32768",21607.53,17438.62,1792],["DirectX_SoA_Add","DirectXMath","262144",342637.0,312500.0,100],["DirectX_SoA_Add","DirectXMath","2097152",3675300.0,3605769.23,13],["DirectX_SoA_Add","DirectXMath","4000000",7126275.0,7812500.0,4],["DirectX_SoA_Sub","DirectXMath","1024",411.92,435.97,179200],["DirectX_SoA_Sub","DirectXMath","4096",1557.02,1743.86,17920],["DirectX_SoA_Sub","DirectXMath","32768",21880.5,31250.0,1000],["DirectX_SoA_Sub","DirectXMath","262144",342703.33,260416.67,180],["DirectX_SoA_Sub","DirectXMath","2097152",3794550.0,3906250.0,20],["DirectX_SoA_Sub","DirectXMath","4000000",7187420.0,7812500.0,10],["DirectX_SoA_Mul","DirectXMath","1024",330.25,312.5,100000],["DirectX_SoA_Mul","DirectXMath","4096",1438.22,1459.69,32113],["DirectX_SoA_Mul","DirectXMath","32768",22736.61,17438.62,1792],["DirectX_SoA_Mul","DirectXMath","262144",352000.0,347222.22,180],["DirectX_SoA_Mul","DirectXMath","2097152",3783150.0,3125000.0,10],["DirectX_SoA_Mul","DirectXMath","4000000",7214810.0,7812500.0,10],["DirectX_SoA_Dot","DirectXMath","1024",200.82,312.5,100000],["DirectX_SoA_Dot","DirectXMath","4096",1447.08,1459.69,32113],["DirectX_SoA_Dot","DirectXMath","32768",13696.33,14598.26,3211],["DirectX_SoA_Dot","DirectXMath","262144",207047.0,312500.0,100],["DirectX_SoA_Dot","DirectXMath","2097152",2579030.77,3605769.23,13],["DirectX_SoA_Dot","DirectXMath","4000000",4856680.0,4687500.0,10],["DirectX::XMVECTOR_Array_Add","DirectXMath","1024",277.4,312.5,100000],["DirectX::XMVECTOR_Array_Add","DirectXMath","4096",1413.27,1459.69,32113],["DirectX::XMVECTOR_Array_Add","DirectXMath","32768",20985.6,31250.0,1000],["DirectX::XMVECTOR_Array_Add","DirectXMath","262144",328394.0,312500.0,100],["DirectX::XMVECTOR_Array_Add","DirectXMath","2097152",3803010.0,4687500.0,10],["DirectX::XMVECTOR_Array_Add","DirectXMath","4000000",7105725.0,7812500.0,4],["DirectX::XMVECTOR_Array_Sub","DirectXMath","1024",247.83,261.58,179200],["DirectX::XMVECTOR_Array_Sub","DirectXMath","4096",1381.22,1743.86,17920],["DirectX::XMVECTOR_Array_Sub","DirectXMath","32768",20315.18,26157.92,1792],["DirectX::XMVECTOR_Array_Sub","DirectXMath","262144",316131.11,260416.67,180],["DirectX::XMVECTOR_Array_Sub","DirectXMath","2097152",3594820.0,4687500.0,10],["DirectX::XMVECTOR_Array_Sub","DirectXMath","4000000",6951710.0,7812500.0,10],["DirectX::XMVECTOR_Array_Mul","DirectXMath","1024",262.42,312.5,100000],["DirectX::XMVECTOR_Array_Mul","DirectXMath","4096",1397.41,1743.86,17920],["DirectX::XMVECTOR_Array_Mul","DirectXMath","32768",21502.79,26157.92,1792],["DirectX::XMVECTOR_Array_Mul","DirectXMath","262144",337697.0,312500.0,100],["DirectX::XMVECTOR_Array_Mul","DirectXMath","2097152",5232970.0,6250000.0,10],["DirectX::XMVECTOR_Array_Mul","DirectXMath","4000000",7279340.0,6250000.0,10],["DirectX::XMVECTOR_Array_Div","DirectXMath","1024",723.58,781.25,100000],["DirectX::XMVECTOR_Array_Div","DirectXMath","4096",2908.71,3125.0,10000],["DirectX::XMVECTOR_Array_Div","DirectXMath","32768",24233.2,26157.92,1792],["DirectX::XMVECTOR_Array_Div","DirectXMath","262144",340323.0,468750.0,100],["DirectX::XMVECTOR_Array_Div","DirectXMath","2097152",3816295.0,3906250.0,20],["DirectX::XMVECTOR_Array_Div","DirectXMath","4000000",7211750.0,7812500.0,10],["DirectX::XMVECTOR_Array_Dot","DirectXMath","1024",1210.83,973.13,32113],["DirectX::XMVECTOR_Array_Dot","DirectXMath","4096",4837.4,5231.58,17920],["DirectX::XMVECTOR_Array_Dot","DirectXMath","32768",38160.7,46875.0,1000],["DirectX::XMVECTOR_Array_Dot","DirectXMath","262144",328034.0,312500.0,100],["DirectX::XMVECTOR_Array_Dot","DirectXMath","2097152",3063200.0,3125000.0,10],["DirectX::XMVECTOR_Array_Dot","DirectXMath","4000000",5983950.0,6250000.0,10],["DirectX::XMVECTOR_Array_Normalize","DirectXMath","1024",1716.51,1743.86,17920],["DirectX::XMVECTOR_Array_Normalize","DirectXMath","4096",6784.47,7812.5,10000],["DirectX::XMVECTOR_Array_Normalize","DirectXMath","32768",57595.0,62500.0,1000],["DirectX::XMVECTOR_Array_Normalize","DirectXMath","262144",447094.0,468750.0,100],["DirectX::XMVECTOR_Array_Normalize","DirectXMath","2097152",3997450.0,4687500.0,10],["DirectX::XMVECTOR_Array_Normalize","DirectXMath","4000000",7526840.0,7812500.0,10],["DirectX::XMVECTOR_Array_HeavyMath","DirectXMath","1024",2871.93,3125.0,10000],["DirectX::XMVECTOR_Array_HeavyMath","DirectXMath","4096",11193.65,9732.17,3211],["DirectX::XMVECTOR_Array_HeavyMath","DirectXMath","32768",90850.9,93750.0,1000],["DirectX::XMVECTOR_Array_HeavyMath","DirectXMath","262144",735669.0,468750.0,100],["DirectX::XMVECTOR_Array_HeavyMath","DirectXMath","2097152",6185240.0,6250000.0,20],["DirectX::XMVECTOR_Array_HeavyMath","DirectXMath","4000000",11674600.0,11718750.0,4],["DirectX::XMFLOAT4_Array_Dot","DirectXMath","1024",1211.02,1743.86,17920],["DirectX::XMFLOAT4_Array_Dot","DirectXMath","4096",4851.26,4687.5,10000],["DirectX::XMFLOAT4_Array_Dot","DirectXMath","32768",39491.45,43645.25,1790],["DirectX::XMFLOAT4_Array_Dot","DirectXMath","262144",345361.0,312500.0,100],["DirectX::XMFLOAT4_Array_Dot","DirectXMath","2097152",3258107.69,3605769.23,13],["DirectX::XMFLOAT4_Array_Dot","DirectXMath","4000000",6089830.0,6250000.0,10],["DirectX::XMFLOAT4_Array_Add","DirectXMath","1024",296.55,261.58,179200],["DirectX::XMFLOAT4_Array_Add","DirectXMath","4096",1417.27,1743.86,17920],["DirectX::XMFLOAT4_Array_Add","DirectXMath","32768",21678.0,31250.0,1000],["DirectX::XMFLOAT4_Array_Add","DirectXMath","262144",326509.8,306372.55,102],["DirectX::XMFLOAT4_Array_Add","DirectXMath","2097152",3709680.0,3906250.0,20],["DirectX::XMFLOAT4_Array_Add","DirectXMath","4000000",7225425.0,7812500.0,4],["DirectX::XMFLOAT4_Array_Sub","DirectXMath","1024",290.39,312.5,100000],["DirectX::XMFLOAT4_Array_Sub","DirectXMath","4096",1411.31,1459.69,32113],["DirectX::XMFLOAT4_Array_Sub","DirectXMath","32768",20555.86,17438.62,1792],["DirectX::XMFLOAT4_Array_Sub","DirectXMath","262144",311875.0,468750.0,100],["DirectX::XMFLOAT4_Array_Sub","DirectXMath","2097152",3647630.0,4687500.0,10],["DirectX::XMFLOAT4_Array_Sub","DirectXMath","4000000",7365071.43,6696428.57,7],["DirectX::XMFLOAT4_Array_Mul","DirectXMath","1024",273.77,312.5,100000],["DirectX::XMFLOAT4_Array_Mul","DirectXMath","4096",1415.78,1459.69,32113],["DirectX::XMFLOAT4_Array_Mul","DirectXMath","32768",21536.8,31250.0,1000],["DirectX::XMFLOAT4_Array_Mul","DirectXMath","262144",332903.0,312500.0,100],["DirectX::XMFLOAT4_Array_Mul","DirectXMath","2097152",3799810.0,3906250.0,20],["DirectX::XMFLOAT4_Array_Mul","DirectXMath","4000000",7316950.0,7812500.0,4],["DirectX::XMFLOAT4_Array_Div","DirectXMath","1024",726.71,781.25,100000],["DirectX::XMFLOAT4_Array_Div","DirectXMath","4096",2917.57,3125.0,10000],["DirectX::XMFLOAT4_Array_Div","DirectXMath","32768",24142.0,31250.0,1000],["DirectX::XMFLOAT4_Array_Div","DirectXMath","262144",388129.0,468750.0,100],["DirectX::XMFLOAT4_Array_Div","DirectXMath","2097152",3860250.0,3125000.0,10],["DirectX::XMFLOAT4_Array_Div","DirectXMath","4000000",7162900.0,7812500.0,10],["DirectX::XMFLOAT4_Array_HeavyMath","DirectXMath","1024",2829.63,3125.0,10000],["DirectX::XMFLOAT4_Array_HeavyMath","DirectXMath","4096",10925.07,14598.26,3211],["DirectX::XMFLOAT4_Array_HeavyMath","DirectXMath","32768",94521.4,93750.0,1000],["DirectX::XMFLOAT4_Array_HeavyMath","DirectXMath","262144",731025.0,976562.5,32],["DirectX::XMFLOAT4_Array_HeavyMath","DirectXMath","2097152",6002850.0,7812500.0,4],["DirectX::XMFLOAT4_Array_HeavyMath","DirectXMath","4000000",11799725.0,11718750.0,4],["DirectX::XMFLOAT4_Single_Add","DirectXMath","Single",1.92,1.74,17920000],["DirectX::XMFLOAT4_Single_Sub","DirectXMath","Single",1.88,2.62,17920000],["DirectX::XMFLOAT4_Single_Mul","DirectXMath","Single",1.88,1.74,17920000],["DirectX::XMFLOAT4_Single_Dot","DirectXMath","Single",3.51,4.69,10000000],["DirectX::XMFLOAT4_Single_Distance","DirectXMath","Single",3.44,3.12,10000000],["DirectX::XMFLOAT4_Single_AddAssign","DirectXMath","Single",1.88,2.62,17920000],["DirectX::XMFLOAT4_Single_SubAssign","DirectXMath","Single",1.88,1.74,17920000],["DirectX::XMFLOAT4_Single_MulAssign","DirectXMath","Single",2.14,3.12,10000000],["DirectX::XMFLOAT4_Single_ScalarMul","DirectXMath","Single",1.9,1.74,17920000],["DirectX::XMFLOAT4_Single_Div","DirectXMath","Single",1.89,3.12,10000000],["DirectX::XMFLOAT4_Single_ScalarMulAssign","DirectXMath","Single",1.88,1.74,17920000],["DirectX::XMFLOAT4_Single_DivAssign","DirectXMath","Single",1.89,3.12,10000000],["DirectX::XMFLOAT4_Single_Length","DirectXMath","Single",2.13,1.74,17920000],["DirectX::XMFLOAT4_Single_Normalize","DirectXMath","Single",2.29,2.62,17920000],["DirectX::XMVECTOR_Single_Add","DirectXMath","Single",1.89,1.46,32112640],["DirectX::XMVECTOR_Single_Sub","DirectXMath","Single",1.9,2.62,17920000],["DirectX::XMVECTOR_Single_Mul","DirectXMath","Single",1.95,1.74,17920000],["DirectX::XMVECTOR_Single_Dot","DirectXMath","Single",2.88,3.12,10000000],["DirectX::XMVECTOR_Single_Normalize","DirectXMath","Single",2.42,3.12,10000000],["DirectX::XMVECTOR_Single_Length","DirectXMath","Single",1.97,2.62,17920000],["DirectX::XMMATRIX_Array_Mul","DirectXMath","1024",3304.42,3125.0,10000],["DirectX::XMMATRIX_Array_Mul","DirectXMath","4096",13720.59,17438.62,1792],["DirectX::XMMATRIX_Array_Mul","DirectXMath","32768",137344.69,174581.01,179],["DirectX::XMMATRIX_Array_Mul","DirectXMath","262144",2901716.67,1736111.11,18],["DirectX::XMMATRIX_Array_Mul","DirectXMath","2097152",16714550.0,15625000.0,2],["DirectX::XMMATRIX_Array_Mul","DirectXMath","4000000",31401900.0,31250000.0,1],["DirectX::XMMATRIX_Array_Determinant","DirectXMath","1024",2923.41,3125.0,10000],["DirectX::XMMATRIX_Array_Determinant","DirectXMath","4096",11564.43,14598.26,3211],["DirectX::XMMATRIX_Array_Determinant","DirectXMath","32768",95058.88,97352.02,321],["DirectX::XMMATRIX_Array_Determinant","DirectXMath","262144",1067902.78,1302083.33,36],["DirectX::XMMATRIX_Array_Determinant","DirectXMath","2097152",8799470.0,7812500.0,10],["DirectX::XMMATRIX_Array_Determinant","DirectXMath","4000000",16503950.0,15625000.0,2],["DirectX::XMMATRIX_Array_Transpose","DirectXMath","1024",2845.64,2615.79,17920],["DirectX::XMMATRIX_Array_Transpose","DirectXMath","4096",11516.63,14598.26,3211],["DirectX::XMMATRIX_Array_Transpose","DirectXMath","32768",91497.82,97352.02,321],["DirectX::XMMATRIX_Array_Transpose","DirectXMath","262144",1367877.78,1736111.11,18],["DirectX::XMMATRIX_Array_Transpose","DirectXMath","2097152",12412850.0,15625000.0,2],["DirectX::XMMATRIX_Array_Transpose","DirectXMath","4000000",23726500.0,31250000.0,1],["DirectX::XMMATRIX_Array_Inverse","DirectXMath","1024",9891.81,9732.17,3211],["DirectX::XMMATRIX_Array_Inverse","DirectXMath","4096",41437.5,46875.0,1000],["DirectX::XMMATRIX_Array_Inverse","DirectXMath","32768",326783.0,312500.0,100],["DirectX::XMMATRIX_Array_Inverse","DirectXMath","262144",2703683.33,2604166.67,18],["DirectX::XMMATRIX_Array_Inverse","DirectXMath","2097152",21497300.0,23437500.0,2],["DirectX::XMMATRIX_Array_Inverse","DirectXMath","4000000",41105400.0,31250000.0,1],["DirectX::XMFLOAT4X4_Array_Mul","DirectXMath","1024",3960.75,3125.0,10000],["DirectX::XMFLOAT4X4_Array_Mul","DirectXMath","4096",15889.9,17438.62,1792],["DirectX::XMFLOAT4X4_Array_Mul","DirectXMath","32768",149358.66,174581.01,179],["DirectX::XMFLOAT4X4_Array_Mul","DirectXMath","262144",2132540.0,3125000.0,10],["DirectX::XMFLOAT4X4_Array_Mul","DirectXMath","2097152",16156200.0,15625000.0,2],["DirectX::XMFLOAT4X4_Array_Mul","DirectXMath","4000000",32751000.0,31250000.0,1],["DirectX::XMFLOAT4X4_Array_Determinant","DirectXMath","1024",2551.07,3125.0,10000],["DirectX::XMFLOAT4X4_Array_Determinant","DirectXMath","4096",9704.57,10937.5,10000],["DirectX::XMFLOAT4X4_Array_Determinant","DirectXMath","32768",80009.91,81521.74,575],["DirectX::XMFLOAT4X4_Array_Determinant","DirectXMath","262144",990431.0,937500.0,100],["DirectX::XMFLOAT4X4_Array_Determinant","DirectXMath","2097152",8432800.0,7812500.0,4],["DirectX::XMFLOAT4X4_Array_Determinant","DirectXMath","4000000",16401900.0,15625000.0,2],["DirectX::XMFLOAT4X4_Array_Transpose","DirectXMath","1024",6006.81,6250.0,10000],["DirectX::XMFLOAT4X4_Array_Transpose","DirectXMath","4096",24670.0,31250.0,1000],["DirectX::XMFLOAT4X4_Array_Transpose","DirectXMath","32768",197016.2,261871.51,179],["DirectX::XMFLOAT4X4_Array_Transpose","DirectXMath","262144",1794161.11,1736111.11,18],["DirectX::XMFLOAT4X4_Array_Transpose","DirectXMath","2097152",14205400.0,15625000.0,2],["DirectX::XMFLOAT4X4_Array_Transpose","DirectXMath","4000000",27703300.0,31250000.0,1],["DirectX::XMFLOAT4X4_Array_Inverse","DirectXMath","1024",9883.06,9732.17,3211],["DirectX::XMFLOAT4X4_Array_Inverse","DirectXMath","4096",41594.8,46875.0,1000],["DirectX::XMFLOAT4X4_Array_Inverse","DirectXMath","32768",321117.22,260416.67,180],["DirectX::XMFLOAT4X4_Array_Inverse","DirectXMath","262144",2717840.0,3125000.0,10],["DirectX::XMFLOAT4X4_Array_Inverse","DirectXMath","2097152",21229650.0,23437500.0,2],["DirectX::XMFLOAT4X4_Array_Inverse","DirectXMath","4000000",40585100.0,31250000.0,1],["DirectX::XMFLOAT4X4_Single_Mul","DirectXMath","Single",3.88,4.36,17920000],["DirectX::XMFLOAT4X4_Single_Inverse","DirectXMath","Single",9.84,9.38,10000000],["DirectX::XMMATRIX_Single_Mul","DirectXMath","Single",3.64,3.12,10000000],["DirectX::XMMATRIX_Single_Determinant","DirectXMath","Single",2.66,3.12,10000000],["DirectX::XMMATRIX_Single_Transpose","DirectXMath","Single",1.9,2.62,17920000],["DirectX::XMMATRIX_Single_Inverse","DirectXMath","Single",9.93,10.94,10000000],["DirectXSIMDQuat_Array_Mul","DirectXMath","1024",3262.1,2615.79,17920],["DirectXSIMDQuat_Array_Mul","DirectXMath","4096",6663.53,7812.5,10000],["DirectXSIMDQuat_Array_Mul","DirectXMath","32768",54076.5,46875.0,1000],["DirectXSIMDQuat_Array_Mul","DirectXMath","262144",477502.0,468750.0,100],["DirectXSIMDQuat_Array_Mul","DirectXMath","2097152",4496925.0,7812500.0,4],["DirectXSIMDQuat_Array_Mul","DirectXMath","4000000",8607400.0,7812500.0,4],["DirectXSIMDQuat_Array_Normalize","DirectXMath","1024",1701.04,1743.86,17920],["DirectXSIMDQuat_Array_Normalize","DirectXMath","4096",6666.34,7812.5,10000],["DirectXSIMDQuat_Array_Normalize","DirectXMath","32768",53450.6,62500.0,1000],["DirectXSIMDQuat_Array_Normalize","DirectXMath","262144",434284.0,468750.0,100],["DirectXSIMDQuat_Array_Normalize","DirectXMath","2097152",3807200.0,3125000.0,10],["DirectXSIMDQuat_Array_Normalize","DirectXMath","4000000",7538450.0,7812500.0,4],["DirectXSIMDQuat_Array_Slerp","DirectXMath","1024",21682.01,17458.1,1790],["DirectXSIMDQuat_Array_Slerp","DirectXMath","4096",86486.6,97352.02,321],["DirectXSIMDQuat_Array_Slerp","DirectXMath","32768",732617.54,822368.42,57],["DirectXSIMDQuat_Array_Slerp","DirectXMath","262144",5560900.0,7812500.0,4],["DirectXSIMDQuat_Array_Slerp","DirectXMath","2097152",44925800.0,46875000.0,1],["DirectXSIMDQuat_Array_Slerp","DirectXMath","4000000",85619800.0,78125000.0,1],["DirectXQuat_Array_Mul","DirectXMath","1024",1698.92,1743.86,17920],["DirectXQuat_Array_Mul","DirectXMath","4096",6783.81,7812.5,10000],["DirectXQuat_Array_Mul","DirectXMath","32768",54714.53,52374.3,1790],["DirectXQuat_Array_Mul","DirectXMath","262144",491277.0,468750.0,100],["DirectXQuat_Array_Mul","DirectXMath","2097152",4499630.0,4687500.0,10],["DirectXQuat_Array_Mul","DirectXMath","4000000",8384520.0,7812500.0,10],["DirectXQuat_Array_Normalize","DirectXMath","1024",1695.97,1743.86,17920],["DirectXQuat_Array_Normalize","DirectXMath","4096",6755.39,6975.45,17920],["DirectXQuat_Array_Normalize","DirectXMath","32768",54330.56,52374.3,1790],["DirectXQuat_Array_Normalize","DirectXMath","262144",455432.31,480769.23,65],["DirectXQuat_Array_Normalize","DirectXMath","2097152",3825840.0,3125000.0,10],["DirectXQuat_Array_Normalize","DirectXMath","4000000",7553525.0,7812500.0,4],["DirectXQuat_Array_Slerp","DirectXMath","1024",21851.4,26157.92,1792],["DirectXQuat_Array_Slerp","DirectXMath","4096",88492.17,81521.74,575],["DirectXQuat_Array_Slerp","DirectXMath","32768",693101.75,822368.42,57],["DirectXQuat_Array_Slerp","DirectXMath","262144",6569610.0,6250000.0,10],["DirectXQuat_Array_Slerp","DirectXMath","2097152",45161700.0,46875000.0,1],["DirectXQuat_Array_Slerp","DirectXMath","4000000",85586400.0,93750000.0,1],["DirectXQuat_DirectX::XMFLOAT3_Array_RotateVector","DirectXMath","1024",5819.02,5231.58,17920],["DirectXQuat_DirectX::XMFLOAT3_Array_RotateVector","DirectXMath","4096",23265.9,31250.0,1000],["DirectXQuat_DirectX::XMFLOAT3_Array_RotateVector","DirectXMath","32768",185505.59,261871.51,179],["DirectXQuat_DirectX::XMFLOAT3_Array_RotateVector","DirectXMath","262144",1467450.0,1736111.11,18],["DirectXQuat_DirectX::XMFLOAT3_Array_RotateVector","DirectXMath","2097152",11698900.0,15625000.0,2],["DirectXQuat_DirectX::XMFLOAT3_Array_RotateVector","DirectXMath","4000000",22876750.0,23437500.0,2],["DirectXQuat_Single_Mul","DirectXMath","Single",2.5,3.12,10000000],["DirectXQuat_Single_Normalize","DirectXMath","Single",2.41,3.12,10000000],["DirectXQuat_Single_Length","DirectXMath","Single",2.02,1.74,17920000],["DirectXQuat_Single_Slerp","DirectXMath","Single",21.7,31.25,1000000],["DirectXQuat_DirectX::XMFLOAT3_Single_RotateVector","DirectXMath","Single",4.4,4.69,10000000],["DirectXSIMDQuat_Single_Mul","DirectXMath","Single",2.12,2.62,17920000],["DirectXSIMDQuat_Single_Normalize","DirectXMath","Single",2.35,3.12,10000000],["DirectXSIMDQuat_Single_Length","DirectXMath","Single",1.99,1.74,17920000],["DirectXSIMDQuat_Single_Slerp","DirectXMath","Single",21.83,31.25,1000000],["RTMVector3_Array_HeavyMath","RTM","1024",2411.71,2615.79,17920],["RTMVector3_Array_HeavyMath","RTM","4096",9624.79,9732.17,3211],["RTMVector3_Array_HeavyMath","RTM","32768",77963.13,81521.74,575],["RTMVector3_Array_HeavyMath","RTM","262144",644882.0,781250.0,100],["RTMVector3_Array_HeavyMath","RTM","2097152",5285530.0,6250000.0,10],["RTMVector3_Array_HeavyMath","RTM","4000000",9969375.0,7812500.0,4],["RTMVector3_Array_Add","RTM","1024",971.33,937.5,100000],["RTMVector3_Array_Add","RTM","4096",4005.37,4359.65,17920],["RTMVector3_Array_Add","RTM","32768",31349.1,31250.0,1000],["RTMVector3_Array_Add","RTM","262144",276121.0,312500.0,100],["RTMVector3_Array_Add","RTM","2097152",3152127.78,2604166.67,18],["RTMVector3_Array_Add","RTM","4000000",5964300.0,6250000.0,10],["RTMVector3_Array_Sub","RTM","1024",979.85,973.13,32113],["RTMVector3_Array_Sub","RTM","4096",3883.23,3487.72,17920],["RTMVector3_Array_Sub","RTM","32768",31533.07,34916.2,1790],["RTMVector3_Array_Sub","RTM","262144",278920.0,347222.22,180],["RTMVector3_Array_Sub","RTM","2097152",3153100.0,3125000.0,10],["RTMVector3_Array_Sub","RTM","4000000",5983950.0,7812500.0,4],["RTMVector3_Array_Mul","RTM","1024",967.29,973.13,32113],["RTMVector3_Array_Mul","RTM","4096",3917.31,4687.5,10000],["RTMVector3_Array_Mul","RTM","32768",31139.5,31250.0,1000],["RTMVector3_Array_Mul","RTM","262144",283061.0,312500.0,100],["RTMVector3_Array_Mul","RTM","2097152",3148910.0,3125000.0,10],["RTMVector3_Array_Mul","RTM","4000000",5964590.0,6250000.0,10],["RTMVector3_Array_Dot","RTM","1024",968.01,973.13,32113],["RTMVector3_Array_Dot","RTM","4096",3875.37,4687.5,10000],["RTMVector3_Array_Dot","RTM","32768",31018.5,31250.0,1000],["RTMVector3_Array_Dot","RTM","262144",272123.89,347222.22,180],["RTMVector3_Array_Dot","RTM","2097152",2560280.0,2343750.0,20],["RTMVector3_Array_Dot","RTM","4000000",5012130.0,4687500.0,10],["RTMVector3_Array_Normalize","RTM","1024",1489.97,1453.22,32256],["RTMVector3_Array_Normalize","RTM","4096",5964.72,6110.34,17900],["RTMVector3_Array_Normalize","RTM","32768",49420.0,62500.0,1000],["RTMVector3_Array_Normalize","RTM","262144",393398.0,468750.0,100],["RTMVector3_Array_Normalize","RTM","2097152",3410250.0,3125000.0,10],["RTMVector3_Array_Normalize","RTM","4000000",7100900.0,7812500.0,4],["RTMVector3_Single_Add","RTM","Single",2.13,2.62,17920000],["RTMVector3_Single_Sub","RTM","Single",2.14,2.62,17920000],["RTMVector3_Single_Mul","RTM","Single",2.12,2.62,17920000],["RTMVector3_Single_Dot","RTM","Single",2.15,2.62,17920000],["RTMVector3_Single_Distance","RTM","Single",2.15,2.62,17920000],["RTMVector3_Single_Normalize","RTM","Single",1.66,1.74,17920000],["RTM_SoA_Add","RTM","1024",335.86,312.5,100000],["RTM_SoA_Add","RTM","4096",1442.18,1743.86,17920],["RTM_SoA_Add","RTM","32768",21080.7,31250.0,1000],["RTM_SoA_Add","RTM","262144",352728.0,312500.0,100],["RTM_SoA_Add","RTM","2097152",3895290.0,3906250.0,20],["RTM_SoA_Add","RTM","4000000",7182900.0,7812500.0,10],["RTM_SoA_Sub","RTM","1024",563.86,625.0,100000],["RTM_SoA_Sub","RTM","4096",1541.07,1459.69,32113],["RTM_SoA_Sub","RTM","32768",20369.8,31250.0,1000],["RTM_SoA_Sub","RTM","262144",335296.11,347222.22,180],["RTM_SoA_Sub","RTM","2097152",3677150.0,3906250.0,20],["RTM_SoA_Sub","RTM","4000000",7182750.0,7812500.0,4],["RTM_SoA_Mul","RTM","1024",330.86,348.77,179200],["RTM_SoA_Mul","RTM","4096",1425.43,1743.86,17920],["RTM_SoA_Mul","RTM","32768",21382.76,17438.62,1792],["RTM_SoA_Mul","RTM","262144",343081.11,347222.22,180],["RTM_SoA_Mul","RTM","2097152",3864520.0,3125000.0,10],["RTM_SoA_Mul","RTM","4000000",7271200.0,7812500.0,4],["RTM_SoA_Dot","RTM","1024",256.86,261.58,179200],["RTM_SoA_Dot","RTM","4096",1301.01,1459.69,32113],["RTM_SoA_Dot","RTM","32768",12133.63,9732.17,3211],["RTM_SoA_Dot","RTM","262144",220983.0,312500.0,100],["RTM_SoA_Dot","RTM","2097152",2715500.0,3125000.0,10],["RTM_SoA_Dot","RTM","4000000",4756310.0,4687500.0,10],["rtm::vector4f_Array_Add","RTM","1024",272.8,312.5,100000],["rtm::vector4f_Array_Add","RTM","4096",1451.36,1743.86,17920],["rtm::vector4f_Array_Add","RTM","32768",20893.6,31250.0,1000],["rtm::vector4f_Array_Add","RTM","262144",334150.56,347222.22,180],["rtm::vector4f_Array_Add","RTM","2097152",3807065.0,3906250.0,20],["rtm::vector4f_Array_Add","RTM","4000000",7126800.0,6250000.0,10],["rtm::vector4f_Array_Sub","RTM","1024",263.99,312.5,100000],["rtm::vector4f_Array_Sub","RTM","4096",1391.39,1459.69,32113],["rtm::vector4f_Array_Sub","RTM","32768",21526.95,17438.62,1792],["rtm::vector4f_Array_Sub","RTM","262144",329010.0,312500.0,100],["rtm::vector4f_Array_Sub","RTM","2097152",3754400.0,4687500.0,10],["rtm::vector4f_Array_Sub","RTM","4000000",7099075.0,7812500.0,4],["rtm::vector4f_Array_Mul","RTM","1024",261.61,312.5,100000],["rtm::vector4f_Array_Mul","RTM","4096",1398.96,1743.86,17920],["rtm::vector4f_Array_Mul","RTM","32768",21206.03,26157.92,1792],["rtm::vector4f_Array_Mul","RTM","262144",317741.0,312500.0,100],["rtm::vector4f_Array_Mul","RTM","2097152",3770380.0,4687500.0,10],["rtm::vector4f_Array_Mul","RTM","4000000",7085425.0,7812500.0,4],["rtm::vector4f_Array_Div","RTM","1024",718.4,814.57,57546],["rtm::vector4f_Array_Div","RTM","4096",3002.28,3125.0,10000],["rtm::vector4f_Array_Div","RTM","32768",23664.1,31250.0,1000],["rtm::vector4f_Array_Div","RTM","262144",349371.0,468750.0,100],["rtm::vector4f_Array_Div","RTM","2097152",3847245.0,3906250.0,20],["rtm::vector4f_Array_Div","RTM","4000000",7287590.0,7812500.0,10],["rtm::vector4f_Array_Dot","RTM","1024",525.74,523.16,179200],["rtm::vector4f_Array_Dot","RTM","4096",2109.67,3125.0,10000],["rtm::vector4f_Array_Dot","RTM","32768",17405.75,17438.62,1792],["rtm::vector4f_Array_Dot","RTM","262144",305056.0,312500.0,100],["rtm::vector4f_Array_Dot","RTM","2097152",3006740.0,3125000.0,10],["rtm::vector4f_Array_Dot","RTM","4000000",5628190.0,6250000.0,10],["rtm::vector4f_Array_Normalize","RTM","1024",1470.01,1743.86,17920],["rtm::vector4f_Array_Normalize","RTM","4096",5788.56,6250.0,10000],["rtm::vector4f_Array_Normalize","RTM","32768",46523.69,43645.25,1790],["rtm::vector4f_Array_Normalize","RTM","262144",385453.0,468750.0,100],["rtm::vector4f_Array_Normalize","RTM","2097152",3382910.0,3515625.0,40],["rtm::vector4f_Array_Normalize","RTM","4000000",6555980.0,6250000.0,10],["rtm::vector4f_Array_HeavyMath","RTM","1024",1624.36,1743.86,17920],["rtm::vector4f_Array_HeavyMath","RTM","4096",6506.08,6975.45,17920],["rtm::vector4f_Array_HeavyMath","RTM","32768",53822.6,62500.0,1000],["rtm::vector4f_Array_HeavyMath","RTM","262144",507109.0,625000.0,100],["rtm::vector4f_Array_HeavyMath","RTM","2097152",4379895.0,4687500.0,20],["rtm::vector4f_Array_HeavyMath","RTM","4000000",8478070.0,7812500.0,10],["RTMVector4_Array_Dot","RTM","1024",521.96,468.75,100000],["RTMVector4_Array_Dot","RTM","4096",2091.24,1743.86,17920],["RTMVector4_Array_Dot","RTM","32768",17416.82,17458.1,1790],["RTMVector4_Array_Dot","RTM","262144",238654.44,173611.11,180],["RTMVector4_Array_Dot","RTM","2097152",3082810.0,3125000.0,10],["RTMVector4_Array_Dot","RTM","4000000",5735150.0,4687500.0,10],["RTMVector4_Array_Add","RTM","1024",269.83,312.5,100000],["RTMVector4_Array_Add","RTM","4096",1400.6,1459.69,32113],["RTMVector4_Array_Add","RTM","32768",21194.53,17458.1,1790],["RTMVector4_Array_Add","RTM","262144",337103.0,312500.0,100],["RTMVector4_Array_Add","RTM","2097152",3781780.0,3125000.0,10],["RTMVector4_Array_Add","RTM","4000000",7436970.0,7812500.0,10],["RTMVector4_Array_Sub","RTM","1024",280.32,312.5,100000],["RTMVector4_Array_Sub","RTM","4096",1386.02,1743.86,17920],["RTMVector4_Array_Sub","RTM","32768",20909.21,17438.62,1792],["RTMVector4_Array_Sub","RTM","262144",339857.0,312500.0,100],["RTMVector4_Array_Sub","RTM","2097152",3795071.43,4464285.71,7],["RTMVector4_Array_Sub","RTM","4000000",7159100.0,7812500.0,4],["RTMVector4_Array_Mul","RTM","1024",255.65,312.5,100000],["RTMVector4_Array_Mul","RTM","4096",1392.88,1743.86,17920],["RTMVector4_Array_Mul","RTM","32768",21053.57,26157.92,1792],["RTMVector4_Array_Mul","RTM","262144",331793.33,347222.22,180],["RTMVector4_Array_Mul","RTM","2097152",3703510.0,3906250.0,20],["RTMVector4_Array_Mul","RTM","4000000",7135565.0,7031250.0,20],["RTMVector4_Array_Div","RTM","1024",727.49,781.25,100000],["RTMVector4_Array_Div","RTM","4096",2991.38,3125.0,10000],["RTMVector4_Array_Div","RTM","32768",24134.5,31250.0,1000],["RTMVector4_Array_Div","RTM","262144",321600.0,312500.0,100],["RTMVector4_Array_Div","RTM","2097152",4027600.0,4687500.0,10],["RTMVector4_Array_Div","RTM","4000000",7288975.0,7812500.0,4],["RTMVector4_Array_Normalize","RTM","1024",1446.97,1459.69,32113],["RTMVector4_Array_Normalize","RTM","4096",5846.86,6103.52,17920],["RTMVector4_Array_Normalize","RTM","32768",46976.31,43645.25,1790],["RTMVector4_Array_Normalize","RTM","262144",392083.0,468750.0,100],["RTMVector4_Array_Normalize","RTM","2097152",3576710.0,4687500.0,10],["RTMVector4_Array_Normalize","RTM","4000000",6756420.0,6250000.0,10],["RTMVector4_Array_HeavyMath","RTM","1024",1779.65,1743.86,17920],["RTMVector4_Array_HeavyMath","RTM","4096",7029.67,7812.5,10000],["RTMVector4_Array_HeavyMath","RTM","32768",59419.8,62500.0,1000],["RTMVector4_Array_HeavyMath","RTM","262144",495385.0,468750.0,100],["RTMVector4_Array_HeavyMath","RTM","2097152",4272720.0,4687500.0,10],["RTMVector4_Array_HeavyMath","RTM","4000000",8180750.0,7812500.0,4],["RTMVector4_Single_Add","RTM","Single",1.85,2.62,17920000],["RTMVector4_Single_Sub","RTM","Single",1.85,1.74,17920000],["RTMVector4_Single_Mul","RTM","Single",2.18,2.62,17920000],["RTMVector4_Single_Dot","RTM","Single",2.38,3.12,10000000],["RTMVector4_Single_Distance","RTM","Single",1.87,1.74,17920000],["RTMVector4_Single_Length","RTM","Single",1.43,1.74,17920000],["RTMVector4_Single_Normalize","RTM","Single",1.65,1.74,17920000],["rtm::vector4f_Single_Add","RTM","Single",1.88,2.62,17920000],["rtm::vector4f_Single_Sub","RTM","Single",1.88,1.74,17920000],["rtm::vector4f_Single_Mul","RTM","Single",1.88,2.62,17920000],["rtm::vector4f_Single_Dot","RTM","Single",1.88,1.74,17920000],["rtm::vector4f_Single_Normalize","RTM","Single",1.68,1.74,17920000],["rtm::vector4f_Single_Length","RTM","Single",1.43,1.74,17920000],["RTMMatrix4x4_Array_Mul","RTM","1024",3972.14,4687.5,10000],["RTMMatrix4x4_Array_Mul","RTM","4096",16500.17,17438.62,1792],["RTMMatrix4x4_Array_Mul","RTM","32768",139018.07,97352.02,321],["RTMMatrix4x4_Array_Mul","RTM","262144",2051877.78,2604166.67,18],["RTMMatrix4x4_Array_Mul","RTM","2097152",16612450.0,15625000.0,2],["RTMMatrix4x4_Array_Mul","RTM","4000000",31034900.0,31250000.0,1],["RTMMatrix4x4_Array_Transpose","RTM","1024",1242.43,1459.69,32113],["RTMMatrix4x4_Array_Transpose","RTM","4096",4932.47,4687.5,10000],["RTMMatrix4x4_Array_Transpose","RTM","32768",77981.42,96749.23,323],["RTMMatrix4x4_Array_Transpose","RTM","262144",1364866.67,1736111.11,18],["RTMMatrix4x4_Array_Transpose","RTM","2097152",11967300.0,11718750.0,4],["RTMMatrix4x4_Array_Transpose","RTM","4000000",22846600.0,31250000.0,1],["RTMMatrix4x4_Array_Inverse","RTM","1024",25780.2,31250.0,1000],["RTMMatrix4x4_Array_Inverse","RTM","4096",102386.29,97352.02,321],["RTMMatrix4x4_Array_Inverse","RTM","32768",831998.25,822368.42,57],["RTMMatrix4x4_Array_Inverse","RTM","262144",6587730.0,6250000.0,10],["RTMMatrix4x4_Array_Inverse","RTM","2097152",52574400.0,62500000.0,1],["RTMMatrix4x4_Array_Inverse","RTM","4000000",100913300.0,93750000.0,1],["RTMMatrix4x4_Single_Mul","RTM","Single",4.33,4.36,17920000],["RTMMatrix4x4_Single_Inverse","RTM","Single",26.16,31.25,1000000],["RTMSIMDQuat_Array_Mul","RTM","1024",1746.56,1743.86,17920],["RTMSIMDQuat_Array_Mul","RTM","4096",6842.47,8146.51,5754],["RTMSIMDQuat_Array_Mul","RTM","32768",55895.6,46875.0,1000],["RTMSIMDQuat_Array_Mul","RTM","262144",503167.0,625000.0,100],["RTMSIMDQuat_Array_Mul","RTM","2097152",4519390.0,4687500.0,10],["RTMSIMDQuat_Array_Mul","RTM","4000000",8533600.0,7812500.0,4],["RTMSIMDQuat_Array_Normalize","RTM","1024",1971.67,1743.86,17920],["RTMSIMDQuat_Array_Normalize","RTM","4096",7769.05,8146.51,5754],["RTMSIMDQuat_Array_Normalize","RTM","32768",62179.83,54347.83,575],["RTMSIMDQuat_Array_Normalize","RTM","262144",537811.0,468750.0,100],["RTMSIMDQuat_Array_Normalize","RTM","2097152",4314110.0,4687500.0,10],["RTMSIMDQuat_Array_Normalize","RTM","4000000",8572390.0,7812500.0,10],["RTMSIMDQuat_Array_Slerp","RTM","1024",17548.21,17438.62,1792],["RTMSIMDQuat_Array_Slerp","RTM","4096",55530.3,62500.0,1000],["RTMSIMDQuat_Array_Slerp","RTM","32768",435112.29,436452.51,179],["RTMSIMDQuat_Array_Slerp","RTM","262144",3513740.0,4687500.0,10],["RTMSIMDQuat_Array_Slerp","RTM","2097152",27861900.0,31250000.0,1],["RTMSIMDQuat_Array_Slerp","RTM","4000000",53659200.0,62500000.0,1],["RTMSIMDQuat_Array_Dot","RTM","1024",520.76,523.16,179200],["RTMSIMDQuat_Array_Dot","RTM","4096",2105.51,2615.79,17920],["RTMSIMDQuat_Array_Dot","RTM","32768",16940.35,17438.62,1792],["RTMSIMDQuat_Array_Dot","RTM","262144",253441.0,312500.0,100],["RTMSIMDQuat_Array_Dot","RTM","2097152",2943630.0,3125000.0,10],["RTMSIMDQuat_Array_Dot","RTM","4000000",5604640.0,6250000.0,10],["RTMQuat_Array_Mul","RTM","1024",1689.46,1743.86,17920],["RTMQuat_Array_Mul","RTM","4096",7056.35,6983.24,17900],["RTMQuat_Array_Mul","RTM","32768",54919.9,46875.0,1000],["RTMQuat_Array_Mul","RTM","262144",491439.0,468750.0,100],["RTMQuat_Array_Mul","RTM","2097152",4354700.0,4687500.0,10],["RTMQuat_Array_Mul","RTM","4000000",8507340.0,9375000.0,10],["RTMQuat_Array_Normalize","RTM","1024",1997.81,2031.25,100000],["RTMQuat_Array_Normalize","RTM","4096",7984.12,9732.17,3211],["RTMQuat_Array_Normalize","RTM","32768",64069.2,62500.0,1000],["RTMQuat_Array_Normalize","RTM","262144",531167.0,468750.0,100],["RTMQuat_Array_Normalize","RTM","2097152",4432930.0,4687500.0,10],["RTMQuat_Array_Normalize","RTM","4000000",8294800.0,11718750.0,4],["RTMQuat_Array_Slerp","RTM","1024",13342.67,14598.26,3211],["RTMQuat_Array_Slerp","RTM","4096",54187.88,43645.25,1790],["RTMQuat_Array_Slerp","RTM","32768",425255.0,468750.0,100],["RTMQuat_Array_Slerp","RTM","262144",3462540.0,3125000.0,10],["RTMQuat_Array_Slerp","RTM","2097152",27721900.0,31250000.0,1],["RTMQuat_Array_Slerp","RTM","4000000",53652300.0,46875000.0,1],["RTMQuat_Array_Dot","RTM","1024",522.9,312.5,100000],["RTMQuat_Array_Dot","RTM","4096",2093.33,1743.86,17920],["RTMQuat_Array_Dot","RTM","32768",23527.12,26157.92,1792],["RTMQuat_Array_Dot","RTM","262144",249159.0,312500.0,100],["RTMQuat_Array_Dot","RTM","2097152",3018770.0,3125000.0,10],["RTMQuat_Array_Dot","RTM","4000000",5599180.0,6250000.0,10],["RTMQuat_RTMVector3_Array_RotateVector","RTM","1024",3025.24,3125.0,10000],["RTMQuat_RTMVector3_Array_RotateVector","RTM","4096",12367.19,17438.62,1792],["RTMQuat_RTMVector3_Array_RotateVector","RTM","32768",101489.41,97352.02,321],["RTMQuat_RTMVector3_Array_RotateVector","RTM","262144",768977.0,625000.0,100],["RTMQuat_RTMVector3_Array_RotateVector","RTM","2097152",6146010.0,4687500.0,10],["RTMQuat_RTMVector3_Array_RotateVector","RTM","4000000",12144500.0,11718750.0,4],["RTMQuat_Single_Mul","RTM","Single",2.37,2.62,17920000],["RTMQuat_Single_Normalize","RTM","Single",2.26,2.34,100000000],["RTMQuat_Single_Length","RTM","Single",1.42,1.41,100000000],["RTMQuat_Single_Slerp","RTM","Single",15.17,17.44,1792000],["RTMQuat_Single_Dot","RTM","Single",1.88,1.74,17920000],["RTMQuat_RTMVector3_Single_RotateVector","RTM","Single",2.86,3.12,10000000],["RTMSIMDQuat_Single_Mul","RTM","Single",2.4,3.12,10000000],["RTMSIMDQuat_Single_Normalize","RTM","Single",2.21,3.12,10000000],["RTMSIMDQuat_Single_Length","RTM","Single",1.41,1.46,32112640],["RTMSIMDQuat_Single_Slerp","RTM","Single",14.88,17.44,1792000]];
+
+		let currentMode = 'key';
+		let currentSize = '1024';
+		let currentTab = 'overview';
+		let currentScale = KEY_DATA['1024'].overview.defaultScale;
+		let chartInstance = null;
+
+		// All-benchmarks state
+		let allSortCol = 3;
+		let allSortAsc = true;
+		let allLimit = 100;
+
+		const tabsEl = document.getElementById('tabs');
+		const tableBody = document.getElementById('tableBody');
+		const chartTitle = document.getElementById('chartTitle');
+		const chartNote = document.getElementById('chartNote');
+		const opColHeader = document.getElementById('opColHeader');
+
+		function formatTime(ns) {
+			if (ns === null || ns === undefined) return '—';
+			if (ns >= 1e6) return (ns / 1e6).toFixed(2) + ' ms';
+			if (ns >= 1e4) return (ns / 1e3).toFixed(1) + ' us';
+			if (ns >= 1e3) return Math.round(ns).toLocaleString('en-US') + ' ns';
+			return ns.toFixed(1) + ' ns';
+		}
+
+		function formatShort(ns) {
+			if (ns >= 1e6) return (ns / 1e6).toFixed(1) + 'ms';
+			if (ns >= 1e3) return (ns / 1e3).toFixed(ns >= 1e4 ? 0 : 1) + 'us';
+			return Math.round(ns) + 'ns';
+		}
+
+		// Clean inline value labels above bars (only when bar count is readable)
+		const barValuePlugin = {
+			id: 'barValueLabels',
+			afterDatasetsDraw(chart) {
+				const totalBars = chart.data.datasets.reduce((acc, d) => acc + d.data.filter(v => v !== null).length, 0);
+				if (totalBars > 26) return;
+				const { ctx } = chart;
+				ctx.save();
+				ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+				ctx.fillStyle = '#8b949e';
+				ctx.textAlign = 'center';
+				ctx.textBaseline = 'bottom';
+				chart.data.datasets.forEach((ds, i) => {
+					const meta = chart.getDatasetMeta(i);
+					if (meta.hidden) return;
+					meta.data.forEach((bar, idx) => {
+						const val = ds.data[idx];
+						if (val === null || val === undefined) return;
+						ctx.fillText(formatShort(val), bar.x, bar.y - 4);
+					});
+				});
+				ctx.restore();
+			}
+		};
+
+		function buildTabs() {
+			tabsEl.innerHTML = '';
+			Object.entries(KEY_DATA[currentSize]).forEach(([key, ds]) => {
+				const btn = document.createElement('button');
+				btn.className = 'tab-btn' + (key === currentTab ? ' active' : '');
+				btn.textContent = ds.label;
+				btn.dataset.tab = key;
+				btn.addEventListener('click', () => {
+					currentTab = key;
+					currentScale = KEY_DATA[currentSize][key].defaultScale;
+					syncControls();
+					renderKey();
+				});
+				tabsEl.appendChild(btn);
+			});
+		}
+
+		function syncControls() {
+			document.querySelectorAll('.tab-btn[data-tab]').forEach(b => {
+				b.classList.toggle('active', b.dataset.tab === currentTab);
+			});
+			document.querySelectorAll('.scale-btn').forEach(b => {
+				b.classList.toggle('active', b.dataset.scale === currentScale);
+			});
+			document.querySelectorAll('.size-btn').forEach(b => {
+				b.classList.toggle('active', b.dataset.size === currentSize);
+			});
+		}
+
+		document.querySelectorAll('.mode-btn').forEach(btn => {
+			btn.addEventListener('click', () => {
+				currentMode = btn.dataset.mode;
+				document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === currentMode));
+				document.getElementById('keyView').classList.toggle('hidden', currentMode !== 'key');
+				document.getElementById('allView').classList.toggle('hidden', currentMode !== 'all');
+				if (currentMode === 'all') renderAllTable();
+			});
+		});
+
+		document.querySelectorAll('.scale-btn').forEach(btn => {
+			btn.addEventListener('click', () => {
+				currentScale = btn.dataset.scale;
+				syncControls();
+				renderChart();
+			});
+		});
+
+		document.querySelectorAll('.size-btn').forEach(btn => {
+			btn.addEventListener('click', () => {
+				currentSize = btn.dataset.size;
+				syncControls();
+				renderKey();
+			});
+		});
+
+		function renderChart() {
+			const ds = KEY_DATA[currentSize][currentTab];
+			chartTitle.textContent = ds.title;
+			chartNote.textContent = ds.note;
+			opColHeader.textContent = `Operation (${Number(currentSize).toLocaleString('en-US')})`;
+
+			const labels = ds.rows.map(r => r.op);
+			const seriesDefs = [
+				{ key: 'batch', label: 'NuMath Batch / SoA', bg: 'rgba(63, 185, 80, 0.80)',  border: '#3fb950' },
+				{ key: 'array', label: 'NuMath Array',       bg: 'rgba(88, 166, 255, 0.80)', border: '#58a6ff' },
+				{ key: 'rtm',   label: 'RTM',                bg: 'rgba(210, 153, 34, 0.80)', border: '#d29922' },
+				{ key: 'dx',    label: 'DirectXMath',        bg: 'rgba(247, 129, 102, 0.80)', border: '#f78166' },
+				{ key: 'glm',   label: 'GLM',                bg: 'rgba(139, 148, 158, 0.72)', border: '#8b949e' }
+			];
+
+			const datasets = seriesDefs
+				.filter(s => ds.rows.some(r => r[s.key] !== null))
+				.map(s => ({
+					label: s.label,
+					data: ds.rows.map(r => r[s.key]),
+					backgroundColor: s.bg,
+					borderColor: s.border,
+					borderWidth: 1,
+					borderRadius: 4,
+					borderSkipped: false,
+					categoryPercentage: 0.74,
+					barPercentage: 0.84,
+					maxBarThickness: 32
+				}));
+
+			if (chartInstance) chartInstance.destroy();
+
+			const ctx = document.getElementById('benchChart').getContext('2d');
+			chartInstance = new Chart(ctx, {
+				type: 'bar',
+				data: { labels, datasets },
+				plugins: [barValuePlugin],
+				options: {
+					responsive: true,
+					maintainAspectRatio: false,
+					animation: { duration: 200 },
+					layout: { padding: { top: 18 } },
+					interaction: { mode: 'index', intersect: false },
+					plugins: {
+						legend: {
+							position: 'top',
+							align: 'start',
+							labels: {
+								color: '#e6edf3',
+								boxWidth: 10,
+								boxHeight: 10,
+								padding: 16,
+								usePointStyle: true,
+								pointStyle: 'rectRounded',
+								font: { family: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', size: 12 }
+							}
+						},
+						tooltip: {
+							backgroundColor: '#161b22',
+							borderColor: '#30363d',
+							borderWidth: 1,
+							titleColor: '#e6edf3',
+							bodyColor: '#c9d1d9',
+							padding: 10,
+							titleFont: { family: 'ui-monospace, monospace', size: 12 },
+							bodyFont: { family: 'ui-monospace, monospace', size: 12 },
+							callbacks: {
+								label: ctx => ctx.parsed.y === null ? null : ` ${ctx.dataset.label}: ${formatTime(ctx.parsed.y)}`
+							}
+						}
+					},
+					scales: {
+						x: {
+							grid: { display: false },
+							ticks: {
+								color: '#c9d1d9',
+								font: { family: 'ui-monospace, monospace', size: 11 }
+							},
+							border: { color: '#30363d' }
+						},
+						y: {
+							type: currentScale,
+							beginAtZero: currentScale === 'linear',
+							grid: { color: '#21262d' },
+							border: { color: '#30363d' },
+							afterBuildTicks: axis => {
+								if (currentScale !== 'logarithmic') return;
+								const clean = [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000];
+								axis.ticks = clean
+									.filter(v => v >= axis.min * 0.7 && v <= axis.max * 1.4)
+									.map(v => ({ value: v }));
+							},
+							ticks: {
+								color: '#8b949e',
+								font: { family: 'ui-monospace, monospace', size: 11 },
+								callback: val => {
+									if (val >= 1000) return (val / 1000) + ' us';
+									return val + ' ns';
+								}
+							}
+						}
+					}
+				}
+			});
+		}
+
+		function renderKeyTable() {
+			const ds = KEY_DATA[currentSize][currentTab];
+			tableBody.innerHTML = '';
+
+			ds.rows.forEach(r => {
+				const allVals = [r.batch, r.array, r.rtm, r.dx, r.glm].filter(v => v !== null);
+				const minAll = Math.min(...allVals);
+				const nuVals = [r.batch, r.array].filter(v => v !== null);
+				const bestNu = Math.min(...nuVals);
+
+				const baseEntries = [
+					{ name: 'RTM', val: r.rtm },
+					{ name: 'DirectX', val: r.dx },
+					{ name: 'GLM', val: r.glm }
+				].filter(e => e.val !== null);
+
+				let summaryHtml = '<span class="tie">—</span>';
+				if (baseEntries.length > 0) {
+					baseEntries.sort((a, b) => a.val - b.val);
+					const fastestBase = baseEntries[0];
+					const ratio = fastestBase.val / bestNu;
+					if (ratio >= 1.05) {
+						summaryHtml = `<span class="win">${ratio.toFixed(2)}x faster</span> than ${fastestBase.name}`;
+					} else if (ratio <= 0.95) {
+						summaryHtml = `<span class="loss">${(bestNu / fastestBase.val).toFixed(2)}x slower</span> than ${fastestBase.name}`;
+					} else {
+						summaryHtml = `<span class="tie">Parity</span> with ${fastestBase.name}`;
+					}
+				}
+
+				const cellClass = (val, isNu) => {
+					if (val === null) return 'num';
+					if (Math.abs(val - minAll) < 0.05) return isNu ? 'num best' : 'num best-other';
+					return 'num';
+				};
+
+				const tr = document.createElement('tr');
+				tr.innerHTML = `
+					<td class="op-name">${r.op}</td>
+					<td class="${cellClass(r.batch, true)}">${formatTime(r.batch)}</td>
+					<td class="${cellClass(r.array, true)}">${formatTime(r.array)}</td>
+					<td class="${cellClass(r.rtm, false)}">${formatTime(r.rtm)}</td>
+					<td class="${cellClass(r.dx, false)}">${formatTime(r.dx)}</td>
+					<td class="${cellClass(r.glm, false)}">${formatTime(r.glm)}</td>
+					<td class="ratio left">${summaryHtml}</td>
+				`;
+				tableBody.appendChild(tr);
+			});
+		}
+
+		function renderKey() {
+			renderChart();
+			renderKeyTable();
+		}
+
+		// All 1,599 Benchmarks Explorer
+		const allSearch = document.getElementById('allSearch');
+		const allLibFilter = document.getElementById('allLibFilter');
+		const allSizeFilter = document.getElementById('allSizeFilter');
+		const allCountMeta = document.getElementById('allCountMeta');
+		const allTableBody = document.getElementById('allTableBody');
+		const showMoreWrap = document.getElementById('showMoreWrap');
+		const showMoreBtn = document.getElementById('showMoreBtn');
+
+		function renderAllTable() {
+			const q = allSearch.value.trim().toLowerCase();
+			const lib = allLibFilter.value;
+			const sz = allSizeFilter.value;
+
+			let filtered = ALL_BENCHMARKS.filter(row => {
+				if (lib !== 'ALL' && row[1] !== lib) return false;
+				if (sz !== 'ALL' && row[2] !== sz) return false;
+				if (q && !row[0].toLowerCase().includes(q)) return false;
+				return true;
+			});
+
+			filtered.sort((a, b) => {
+				let va = a[allSortCol], vb = b[allSortCol];
+				if (allSortCol === 2) {
+					va = va === 'Single' ? 1 : Number(va);
+					vb = vb === 'Single' ? 1 : Number(vb);
+				}
+				if (typeof va === 'string') return allSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+				return allSortAsc ? va - vb : vb - va;
+			});
+
+			allCountMeta.textContent = `${filtered.length.toLocaleString('en-US')} / ${ALL_BENCHMARKS.length.toLocaleString('en-US')}`;
+
+			const slice = filtered.slice(0, allLimit);
+			const frag = document.createDocumentFragment();
+			slice.forEach(r => {
+				const tr = document.createElement('tr');
+				const szLabel = r[2] === 'Single' ? 'Single' : Number(r[2]).toLocaleString('en-US');
+				tr.innerHTML = `
+					<td class="op-name">${r[0]}</td>
+					<td class="left"><span class="lib-pill lib-${r[1]}">${r[1]}</span></td>
+					<td class="num">${szLabel}</td>
+					<td class="num">${formatTime(r[3])}</td>
+					<td class="num">${formatTime(r[4])}</td>
+					<td class="num">${r[5].toLocaleString('en-US')}</td>
+				`;
+				frag.appendChild(tr);
+			});
+			allTableBody.innerHTML = '';
+			allTableBody.appendChild(frag);
+
+			if (filtered.length > allLimit) {
+				showMoreWrap.classList.remove('hidden');
+				showMoreBtn.textContent = `Show more (${filtered.length - allLimit} remaining)`;
+			} else {
+				showMoreWrap.classList.add('hidden');
+			}
+		}
+
+		[allSearch, allLibFilter, allSizeFilter].forEach(el => {
+			el.addEventListener('input', () => { allLimit = 100; renderAllTable(); });
+			el.addEventListener('change', () => { allLimit = 100; renderAllTable(); });
+		});
+
+		showMoreBtn.addEventListener('click', () => {
+			allLimit += 200;
+			renderAllTable();
+		});
+
+		document.querySelectorAll('#allView th.sortable').forEach(th => {
+			th.addEventListener('click', () => {
+				const col = Number(th.dataset.sort);
+				if (allSortCol === col) allSortAsc = !allSortAsc;
+				else { allSortCol = col; allSortAsc = col <= 2; }
+				renderAllTable();
+			});
+		});
+
+		buildTabs();
+		syncControls();
+		renderKey();
+	</script>
+</body>
+</html>

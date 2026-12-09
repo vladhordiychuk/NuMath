@@ -1,0 +1,74 @@
+name: NuMath CI
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.os }} - ${{ matrix.compiler }} (${{ matrix.simd }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Windows MSVC AVX2
+          - os: windows-latest
+            compiler: msvc
+            build_type: Release
+            simd: AVX2
+            cmake_flags: "-DNUMATH_USE_AVX2=ON"
+
+          # Windows MSVC SSE
+          - os: windows-latest
+            compiler: msvc
+            build_type: Release
+            simd: SSE
+            cmake_flags: "-DNUMATH_USE_AVX2=OFF -DNUMATH_USE_SSE=ON"
+
+          # Ubuntu GCC AVX2
+          - os: ubuntu-latest
+            compiler: gcc
+            build_type: Release
+            simd: AVX2
+            cmake_flags: "-DNUMATH_USE_AVX2=ON -DCMAKE_C_COMPILER=gcc-13 -DCMAKE_CXX_COMPILER=g++-13"
+
+          # Ubuntu Clang AVX2
+          - os: ubuntu-latest
+            compiler: clang
+            build_type: Release
+            simd: AVX2
+            cmake_flags: "-DNUMATH_USE_AVX2=ON -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++"
+
+          # Ubuntu Clang Scalar (fallback verification without macOS runner queue)
+          - os: ubuntu-latest
+            compiler: clang
+            build_type: Release
+            simd: Scalar
+            cmake_flags: "-DNUMATH_USE_AVX2=OFF -DNUMATH_USE_SSE=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Ninja
+        uses: ashutoshvarma/setup-ninja@master
+        if: runner.os != 'Windows'
+        with:
+          version: 1.11.1
+
+      - name: Configure CMake
+        run: >
+          cmake -B build
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DNUMATH_BUILD_TESTS=ON
+          -DNUMATH_BUILD_BENCHMARKS=OFF
+          ${{ matrix.cmake_flags }}
+
+      - name: Build Unit Tests
+        run: cmake --build build --config ${{ matrix.build_type }} --target NuMathUnitTests
+
+      - name: Execute Tests
+        run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure

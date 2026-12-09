@@ -1,0 +1,74 @@
+#include <NuBenchmarks/NuMath/Algebra/Matrix/BenchmarksMatrix2x2.hpp>
+#include <NuBenchmarks/Utils/BenchmarksConfig.hpp>
+#include <NuMath/Batch/Matrix/MatrixBatch.hpp>
+
+namespace NuMath::Benchmarks
+{
+    void RegisterMatrix2x2Benchmarks()
+    {
+#if ENABLE_MATRIX_BENCHMARKS
+#if ENABLE_BATCH_BENCHMARKS
+        REGISTER_BATCH_BENCHMARK(NuMath::Mat2Storage, Add,
+            [](auto* r, const auto* a, const auto* b, size_t count) {
+                NuMath::Batch::Add(r, a, b, count);
+            });
+
+        REGISTER_BATCH_BENCHMARK(NuMath::Mat2Storage, Sub,
+            [](auto* r, const auto* a, const auto* b, size_t count) {
+                NuMath::Batch::Sub(r, a, b, count);
+            });
+
+        REGISTER_BATCH_BENCHMARK(NuMath::Mat2Storage, Mul,
+            [](auto* r, const auto* a, const auto* b, size_t count) {
+                NuMath::Batch::Mul(r, a, b, count);
+            });
+
+        REGISTER_BATCH_UNARY_BENCHMARK(NuMath::Mat2Storage, Transpose,
+            [](auto* r, const auto* a, size_t count) {
+                NuMath::Batch::Transpose(r, a, count);
+            });
+
+        REGISTER_BATCH_UNARY_BENCHMARK(NuMath::Mat2Storage, Inverse,
+            [](auto* r, const auto* a, size_t count) {
+                NuMath::Batch::Inverse(r, a, count);
+            });
+
+        REGISTER_BATCH_UNARY_SCALAR_BENCHMARK(NuMath::Mat2Storage, Determinant,
+            [](auto* r, const auto* a, size_t count) {
+                NuMath::Batch::Determinant(r, a, count);
+            });
+#endif
+
+#if ENABLE_ARRAY_BENCHMARKS
+        REGISTER_ARRAY_BENCHMARK(NuMath::Matrix2x2, Mul, BM_Array_BinaryOp,
+            [](const auto& a, const auto& b) { return a * b; });
+
+        REGISTER_ARRAY_BENCHMARK(NuMath::Matrix2x2, Add, BM_Array_BinaryOp,
+            [](const auto& a, const auto& b) { return a + b; });
+
+        REGISTER_ARRAY_BENCHMARK(NuMath::Matrix2x2, Sub, BM_Array_BinaryOp,
+            [](const auto& a, const auto& b) { return a - b; });
+
+        REGISTER_ARRAY_UNARY_SCALAR_BENCHMARK(NuMath::Matrix2x2, Determinant,
+            [](const auto& a) { return a.Determinant(); });
+
+        REGISTER_ARRAY_BENCHMARK(NuMath::Matrix2x2, Transpose, BM_Array_UnaryOp,
+            [](const auto& a) { return a.Transpose(); });
+
+        REGISTER_ARRAY_BENCHMARK(NuMath::Matrix2x2, Inverse, BM_Array_UnaryOp,
+            [](const auto& a) { return a.Inverse(); });
+#endif
+
+#if ENABLE_SINGLE_BENCHMARKS
+        REGISTER_SINGLE_BENCHMARK(NuMath::Matrix2x2, Mul, BM_Single_BinaryOp,
+            [](const auto& a, const auto& b) { return a * b; });
+
+        REGISTER_SINGLE_BENCHMARK(NuMath::Matrix2x2, Determinant, BM_Single_UnaryOp,
+            [](const auto& a) { return a.Determinant(); });
+
+        REGISTER_SINGLE_BENCHMARK(NuMath::Matrix2x2, Inverse, BM_Single_UnaryOp,
+            [](const auto& a) { return a.Inverse(); });
+#endif
+#endif
+    }
+}

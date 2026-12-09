@@ -1,0 +1,84 @@
+/**
+ * @mainpage NuMath — C++20 SIMD Math Library
+ *
+ * **NuMath** is a header-only C++20 SIMD-accelerated math library built for real-time 3D engines,
+ * combining ergonomic high-level types with compact storage structures and high-throughput AoS/SoA batch pipelines.
+ *
+ * @section sec_links Quick Navigation
+ * - **Interactive Benchmarks:** <a href="benchmarks.html">View Live Benchmark Dashboard (1,599 cases vs RTM, DirectXMath, GLM)</a>
+ * - **Repository:** <a href="https://github.com/vladhordiychuk/NuMath">github.com/vladhordiychuk/NuMath</a>
+ * - **Core Types:** NuMath::Vector2, NuMath::Vector3, NuMath::Vector4, NuMath::Matrix2x2, NuMath::Matrix3x3, NuMath::Matrix4x4, NuMath::Quaternion, NuMath::Transform, NuMath::Color
+ * - **Geometry:** NuMath::Ray, NuMath::AABB, NuMath::Geometry
+ * - **Batch & SoA:** NuMath::Batch, NuMath::Batch::SoA
+ *
+ * @section sec_arch Architecture Overview
+ * - **Register-Aligned Compute Types:** `Vector2/3/4`, `Matrix2x2/3x3/4x4`, `Quaternion`, `Transform`, `Color` keep data directly in 128-bit SIMD registers (`SSE` / `AVX2+FMA` / `NEON`, with `Scalar` fallback).
+ * - **Compact Storage Tier:** `Vec2Storage`, `Vec3Storage`, `Vec4Storage`, `Mat2Storage`, `Mat3Storage`, `Mat4Storage` for tight cache-friendly arrays and GPU buffers without padding waste.
+ * - **AoS & SoA Batch Pipelines:** Explicit 4-wide / 8-wide SIMD loops in NuMath::Batch and NuMath::Batch::SoA.
+ * - **Decoupled Formatting:** Core math headers avoid `<string>`, `<format>`, and `<ostream>`. Include `<NuMath/IO/Format.hpp>` only where text formatting is needed.
+ *
+ * @section sec_example Quick Start
+ * @code{.cpp}
+ * #include <NuMath/NuMath.hpp>
+ *
+ * using namespace NuMath;
+ *
+ * Vector3 pos(1.0f, 2.0f, 3.0f);
+ * Vector3 dir = Vector3(0.0f, 1.0f, 0.0f).Normalized();
+ * Quaternion rot = Quaternion::FromAxisAngle(Vector3::Up(), ToRadians(45.0f));
+ * Vector3 rotated = rot.RotateVector(pos + dir * 2.0f);
+ *
+ * Matrix4x4 mvp = Matrix4x4::CreatePerspective(ToRadians(60.0f), 16.0f / 9.0f, 0.1f, 1000.0f)
+ *               * Matrix4x4::CreateLookAt(Vector3(0, 5, 10), Vector3::Zero(), Vector3::Up());
+ * @endcode
+ */
+
+/**
+ * @namespace NuMath
+ * @brief Root namespace containing all public NuMath types, constants, and math utilities.
+ */
+
+/**
+ * @namespace NuMath::Batch
+ * @brief High-throughput Array-of-Structures (AoS) SIMD batch operations for compact storage arrays.
+ */
+
+/**
+ * @namespace NuMath::Batch::SoA
+ * @brief Structure-of-Arrays (SoA) 8-wide AVX2 / 4-wide SSE vector processing pipelines and views.
+ */
+
+/**
+ * @namespace NuMath::VectorAPI
+ * @brief Low-level SIMD vector operations operating directly on hardware register types.
+ */
+
+/**
+ * @namespace NuMath::MatrixAPI
+ * @brief Low-level SIMD matrix operations (2x2, 3x3, 4x4) operating directly on hardware register types.
+ */
+
+/**
+ * @namespace NuMath::QuaternionAPI
+ * @brief Low-level SIMD quaternion operations (multiplication, slerp, rotation, normalization).
+ */
+
+/**
+ * @namespace NuMath::TransformAPI
+ * @brief Low-level SIMD transform operations (TRS composition, inversion, point/direction transforms).
+ */
+
+/**
+ * @namespace NuMath::ColorAPI
+ * @brief Low-level SIMD color space conversion (sRGB <-> Linear) and blending operations.
+ */
+
+/**
+ * @namespace NuMath::Geometry
+ * @brief Spatial primitives and geometric intersection tests (Ray, AABB, etc.).
+ */
+
+/**
+ * @namespace NuMath::Colors
+ * @brief Predefined linear-space color constants.
+ */

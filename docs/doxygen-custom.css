@@ -1,0 +1,467 @@
+/* NuMath Doxygen Theme — GitHub Dark / Systems Engineering Style
+   Matches docs/benchmarks.html palette and typography. */
+
+:root {
+	--page-background-color: #0d1117;
+	--page-foreground-color: #e6edf3;
+	--page-link-color: #58a6ff;
+	--page-visited-link-color: #58a6ff;
+
+	--font-family-normal: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+	--font-family-monospace: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+	--nav-background-color: #161b22;
+	--nav-foreground-color: #e6edf3;
+	--nav-gradient-image: none;
+	--nav-gradient-hover-image: none;
+	--nav-gradient-active-image: none;
+	--nav-gradient-active-image-parent: none;
+	--nav-separator-image: none;
+	--nav-breadcrumb-image: none;
+	--nav-breadcrumb-color: #8b949e;
+	--nav-breadcrumb-border-color: #30363d;
+	--nav-splitbar-image: none;
+	--nav-font-size-level1: 13px;
+	--nav-font-size-level2: 12px;
+	--nav-font-size-level3: 12px;
+	--nav-text-normal-color: #8b949e;
+	--nav-text-hover-color: #e6edf3;
+	--nav-text-active-color: #58a6ff;
+	--nav-text-normal-shadow: none;
+	--nav-text-hover-shadow: none;
+	--nav-text-active-shadow: none;
+	--nav-menu-button-color: #8b949e;
+	--nav-menu-background-color: #161b22;
+	--nav-menu-foreground-color: #e6edf3;
+	--nav-menu-toggle-color: rgba(230, 237, 243, 0.2);
+	--nav-arrow-color: #8b949e;
+	--nav-arrow-selected-color: #58a6ff;
+
+	--header-background-color: #161b22;
+	--header-separator-color: #30363d;
+	--group-header-separator-color: #30363d;
+	--group-header-color: #e6edf3;
+	--inherit-header-color: #8b949e;
+
+	--title-background-color: #0d1117;
+	--title-separator-color: #30363d;
+
+	--code-background-color: #161b22;
+	--code-foreground-color: #e6edf3;
+	--code-keyword-color: #ff7b72;
+	--code-type-keyword-color: #ffa657;
+	--code-flow-keyword-color: #ff7b72;
+	--code-comment-color: #8b949e;
+	--code-preprocessor-color: #d2a8ff;
+	--code-string-literal-color: #a5d6ff;
+	--code-char-literal-color: #a5d6ff;
+	--code-vhdldigit-color: #79c0ff;
+	--code-vhdlchar-color: #e6edf3;
+	--code-vhdlkeyword-color: #ff7b72;
+	--code-vhdllogic-color: #ffa657;
+	--code-link-color: #58a6ff;
+	--code-external-link-color: #58a6ff;
+
+	--fragment-foreground-color: #e6edf3;
+	--fragment-background-color: #161b22;
+	--fragment-border-color: #30363d;
+	--fragment-lineno-border-color: #21262d;
+	--fragment-lineno-background-color: #0d1117;
+	--fragment-lineno-foreground-color: #6e7681;
+	--fragment-lineno-link-fg-color: #6e7681;
+	--fragment-lineno-link-bg-color: #161b22;
+	--fragment-lineno-link-hover-fg-color: #e6edf3;
+	--fragment-lineno-link-hover-bg-color: #1c2128;
+
+	--memdef-border-color: #30363d;
+	--memdef-title-background-color: #161b22;
+	--memdef-title-gradient-image: none;
+	--memdef-proto-background-color: #161b22;
+	--memdef-proto-text-color: #e6edf3;
+	--memdef-proto-text-shadow: none;
+	--memdef-doc-background-color: #0d1117;
+	--memdef-param-name-color: #ffa657;
+	--memdef-template-color: #8b949e;
+
+	--memdecl-background-color: #161b22;
+	--memdecl-separator-color: #21262d;
+	--memdecl-foreground-color: #8b949e;
+	--memdecl-template-color: #8b949e;
+	--memdecl-border-color: #30363d;
+
+	--table-cell-border-color: #30363d;
+	--table-header-background-color: #161b22;
+	--table-header-foreground-color: #e6edf3;
+
+	--directory-header-color: #e6edf3;
+	--directory-separator-color: #21262d;
+	--directory-alt-row-color: #161b22;
+	--directory-hover-row-color: #1c2128;
+
+	--search-background-color: #0d1117;
+	--search-foreground-color: #e6edf3;
+	--search-filter-background-color: #161b22;
+	--search-filter-foreground-color: #e6edf3;
+	--search-filter-border-color: #30363d;
+	--search-filter-highlight-text-color: #e6edf3;
+	--search-filter-highlight-bg-color: #1f6feb;
+	--search-results-foreground-color: #e6edf3;
+	--search-results-background-color: #161b22;
+	--search-results-border-color: #30363d;
+	--search-box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+	--note-color: #58a6ff;
+	--note-color-bg: #161b22;
+	--note-color-text: #e6edf3;
+	--warning-color: #d29922;
+	--warning-color-bg: #161b22;
+	--warning-color-text: #e6edf3;
+	--deprecated-color: #f78166;
+	--deprecated-color-bg: #161b22;
+	--deprecated-color-text: #e6edf3;
+
+	--footer-foreground-color: #6e7681;
+	--footer-background-color: #0d1117;
+}
+
+body {
+	background-color: #0d1117;
+	color: #e6edf3;
+	font-family: var(--font-family-normal);
+	font-size: 14px;
+	line-height: 1.6;
+	-webkit-font-smoothing: antialiased;
+}
+
+a, a.el {
+	color: #58a6ff;
+	text-decoration: none;
+}
+
+a:hover, a.el:hover {
+	text-decoration: underline;
+}
+
+/* Header & Titlebar */
+#top {
+	background-color: #0d1117;
+	border-bottom: 1px solid #30363d;
+}
+
+#titlearea {
+	background-color: #0d1117;
+	border-bottom: 1px solid #21262d;
+	padding: 10px 18px;
+}
+
+#projectalign {
+	padding-left: 0;
+}
+
+#projectname {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-family: var(--font-family-normal);
+	font-size: 20px;
+	font-weight: 600;
+	line-height: 1;
+	color: #e6edf3;
+	letter-spacing: -0.02em;
+}
+
+#projectnumber {
+	display: inline-flex;
+	align-items: center;
+	font-family: var(--font-family-monospace);
+	font-size: 11px;
+	line-height: 1;
+	color: #8b949e;
+	background: #161b22;
+	border: 1px solid #30363d;
+	padding: 4px 7px;
+	border-radius: 4px;
+	margin-left: 2px;
+}
+
+#projectbrief {
+	font-size: 12px;
+	color: #8b949e;
+	margin-top: 5px;
+	line-height: 1.3;
+}
+
+/* Top Navigation Bar */
+.tabs, .tabs2, .tabs3, .sm-dox {
+	background: #161b22 !important;
+	background-image: none !important;
+	border-bottom: 1px solid #30363d;
+}
+
+#main-nav {
+	background: #161b22;
+	padding: 0 10px;
+}
+
+.sm-dox a, .sm-dox a:focus, .sm-dox a:hover, .sm-dox a:active {
+	background: transparent !important;
+	background-image: none !important;
+	color: #8b949e !important;
+	text-shadow: none !important;
+	font-family: var(--font-family-normal);
+	font-weight: 500;
+	font-size: 13px;
+}
+
+.sm-dox a:hover {
+	color: #e6edf3 !important;
+}
+
+.sm-dox a.highlighted, .tablist li.current a {
+	color: #58a6ff !important;
+}
+
+.sm-dox ul {
+	background: #161b22 !important;
+	border: 1px solid #30363d !important;
+	border-radius: 6px !important;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Sidebar Treeview */
+#side-nav {
+	background: #161b22;
+	border-right: 1px solid #30363d;
+}
+
+#nav-tree {
+	background: #161b22 !important;
+	background-image: none !important;
+}
+
+#nav-tree .selected {
+	background: #1c2128 !important;
+	background-image: none !important;
+	border-left: 2px solid #58a6ff;
+	text-shadow: none !important;
+}
+
+#nav-tree .selected a {
+	color: #58a6ff !important;
+}
+
+.ui-resizable-e {
+	background: #30363d !important;
+	background-image: none !important;
+	width: 2px !important;
+}
+
+/* Main Content Area */
+div.header {
+	background: #161b22 !important;
+	background-image: none !important;
+	border-bottom: 1px solid #30363d;
+	padding: 16px 28px;
+}
+
+div.headertitle {
+	padding: 0;
+}
+
+div.headertitle .title {
+	font-size: 20px;
+	font-weight: 600;
+	color: #e6edf3;
+	margin: 0;
+	line-height: 1.3;
+}
+
+div.contents {
+	padding: 20px 28px 40px;
+	margin: 0;
+}
+
+div.textblock {
+	max-width: 960px;
+}
+
+h1, h2, h3, h4, h2.groupheader {
+	color: #e6edf3;
+	border-bottom-color: #21262d;
+	font-weight: 600;
+}
+
+/* Directory & Namespace Lists */
+div.directory {
+	margin: 12px 0;
+	border: 1px solid #30363d;
+	border-radius: 6px;
+	overflow: hidden;
+	background: #161b22;
+}
+
+table.directory {
+	width: 100%;
+	border: none;
+	border-collapse: collapse;
+}
+
+table.directory tr.even {
+	background-color: #161b22;
+}
+
+table.directory tr.odd {
+	background-color: #0d1117;
+}
+
+table.directory tr:hover {
+	background-color: #1c2128;
+}
+
+table.directory td {
+	border-bottom: 1px solid #21262d;
+	padding: 8px 14px;
+	vertical-align: middle;
+}
+
+table.directory tr:last-child td {
+	border-bottom: none;
+}
+
+table.directory td.entry {
+	font-family: var(--font-family-monospace);
+	font-size: 13px;
+}
+
+table.directory td.desc {
+	color: #8b949e;
+	font-size: 13px;
+}
+
+/* Member Declarations Table */
+table.memberdecls {
+	width: 100%;
+	border-spacing: 0;
+	margin-bottom: 16px;
+}
+
+.memItemLeft, .memItemRight, .memTemplItemLeft, .memTemplItemRight, .memTemplParams {
+	background-color: #161b22;
+	border-top: 1px solid #21262d;
+	padding: 6px 10px;
+	font-family: var(--font-family-monospace);
+	font-size: 13px;
+}
+
+.mdescLeft, .mdescRight {
+	background-color: #0d1117;
+	color: #8b949e;
+	padding: 4px 10px 10px;
+	font-size: 13px;
+}
+
+/* Member Documentation Cards */
+.memitem {
+	margin-bottom: 20px;
+	box-shadow: none !important;
+}
+
+.memtitle {
+	background: #161b22 !important;
+	background-image: none !important;
+	border: 1px solid #30363d;
+	border-bottom: none;
+	border-radius: 6px 6px 0 0;
+	padding: 8px 14px;
+	font-family: var(--font-family-monospace);
+	font-size: 14px;
+	color: #e6edf3;
+}
+
+.memproto {
+	background: #161b22 !important;
+	background-image: none !important;
+	border: 1px solid #30363d;
+	border-radius: 0;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	padding: 10px 14px;
+	font-family: var(--font-family-monospace);
+	font-size: 13px;
+}
+
+.memdoc {
+	background: #0d1117 !important;
+	background-image: none !important;
+	border: 1px solid #30363d;
+	border-top: none;
+	border-radius: 0 0 6px 6px;
+	box-shadow: none !important;
+	padding: 14px 16px;
+}
+
+.paramname {
+	color: #ffa657;
+	font-family: var(--font-family-monospace);
+}
+
+/* Inline labels (inline, noexcept, static, constexpr) */
+span.mlabel {
+	background: #1c2128;
+	border: 1px solid #30363d;
+	color: #3fb950;
+	font-family: var(--font-family-monospace);
+	font-size: 11px;
+	padding: 2px 6px;
+	border-radius: 4px;
+}
+
+/* Code Blocks */
+div.fragment, pre.fragment {
+	background: #161b22;
+	border: 1px solid #30363d;
+	border-radius: 6px;
+	padding: 12px 16px;
+	font-family: var(--font-family-monospace);
+	font-size: 13px;
+	line-height: 1.5;
+	overflow-x: auto;
+}
+
+code {
+	font-family: var(--font-family-monospace);
+	background: #161b22;
+	border: 1px solid #21262d;
+	padding: 1px 5px;
+	border-radius: 4px;
+	font-size: 0.92em;
+}
+
+/* Search Input */
+#MSearchBox {
+	background: #0d1117;
+	border: 1px solid #30363d;
+	border-radius: 6px;
+}
+
+#MSearchField {
+	color: #e6edf3;
+	font-family: var(--font-family-normal);
+}
+
+/* Footer */
+.navpath ul {
+	background: #0d1117 !important;
+	background-image: none !important;
+	border-top: 1px solid #30363d;
+	color: #6e7681;
+}
+
+.navpath li.navelem a {
+	color: #8b949e;
+	text-shadow: none;
+}
+
+.navpath li.navelem a:hover {
+	color: #e6edf3;
+}
