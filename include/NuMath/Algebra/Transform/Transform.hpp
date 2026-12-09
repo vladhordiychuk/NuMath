@@ -154,7 +154,11 @@ namespace NuMath
 		/**
 		 * @brief Combines this transform with a child transform.
 		 *
-		 * Equivalent to: parent * child
+		 * Equivalent to `parent * child` under uniform parent scale (or an unrotated child).
+		 *
+		 * @note Shear-free TRS representation cannot encode shear produced by combining a
+		 * non-uniform parent scale with a rotated child. Use `Matrix4x4` multiplication
+		 * (`parent.GetMatrix() * child.GetMatrix()`) when shear preservation is required.
 		 */
 		[[nodiscard]] NU_FORCEINLINE Transform Combine(const Transform& child) const noexcept
 		{

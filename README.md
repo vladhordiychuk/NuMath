@@ -17,15 +17,17 @@
 
 ### Fast Vector2 & Batch Processing
 ```cpp
-// Particle system update (1,024 particles)
-for (auto& p : particles)
-{
-    p.pos += p.vel * dt;
-}
+// Contiguous 2D vector addition (1,024 elements, L1-resident)
+// Measured in benchmarks/ (wall time for full 1,024-element batch, MSVC Release AVX2):
+Batch::Add(out, a, b, 1024); // Vec2Storage Batch: ~100 ns
 
-// NuMath Vec2 Batch:    100 ns  (45x GLM)
-// NuMath Vector2:       263 ns  (17x GLM)
-// GLM vec2:           4,556 ns
+// High-level array loop:
+for (size_t i = 0; i < 1024; ++i)
+{
+    outVec[i] = aVec[i] + bVec[i];
+}
+// NuMath Vector2 array:  ~263 ns
+// GLM vec2 array:      ~4,556 ns
 ```
 
 ### Built-in Linear Color Workflow
@@ -64,35 +66,28 @@ Color tint    { R=0.8, G=0.6, B=0.4 }
 
 ## Performance Highlights
 
-Measured on x86-64 (12-core CPU, AVX2 + FMA, MSVC Release, 1,024 elements, lower is better):
+Measured on x86-64 (12 logical CPUs / 6C12T, 2.5 GHz base, AVX2 + FMA, MSVC Release, 1,024 elements, wall time per batch, lower is better):
 
-| Operation (1,024 elements) | **NuMath** | **RTM** | **DirectXMath** | **GLM** | Speedup |
+| Operation (1,024 elements) | **NuMath** | **RTM** | **DirectXMath** | **GLM** | Harness Result |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **SoA Add** | **177 ns** | 336 ns | 343 ns | 363 ns | **1.9x–2.0x faster than all** |
-| **SoA Dot** | **105 ns** | 257 ns | 201 ns | 237 ns | **1.9x–2.4x faster than all** |
-| **Vec2 Add** *(Batch / Array)* | **100** / 263 ns | — | 525 ns | 4,556 ns | **5.2x DirectX, 45x GLM** |
-| **Vec3 Add** *(Batch / Array)* | **158** / 260 ns | 971 ns | 4,897 ns | 1,712 ns | **6.1x RTM, 11x GLM, 31x DirectX** |
-| **Quaternion Slerp** | **9,737 ns** | 13,343 ns | 21,682 ns | 25,365 ns | **1.37x RTM, 2.2x DirectX, 2.6x GLM** |
-| **Quaternion RotateVector** | **1,736 ns** | 3,025 ns | 5,819 ns | 4,454 ns | **1.74x RTM, 2.6x GLM, 3.3x DirectX** |
-| **Quaternion Normalize** | **960 ns** | 1,972 ns | 1,696 ns | 1,908 ns | **1.8x–2.0x faster than all** |
-| **Matrix4x4 Inverse** *(Batch)* | **5,684 ns** | 25,780 ns | 9,892 ns | 6,991 ns | **1.7x DirectX, 4.5x RTM** |
-| **Matrix4x4 Mul** *(Batch)* | 3,973 ns | 3,972 ns | **3,304 ns** | 8,123 ns | Parity with RTM, **2.0x GLM** |
+| **SoA Add** *(8-wide AVX2 vs 4-wide baselines)* | **177 ns** | 336 ns | 343 ns | 363 ns | **~1.9x–2.0x vs harness baselines** |
+| **SoA Dot** *(8-wide AVX2 vs 4-wide baselines)* | **105 ns** | 257 ns | 201 ns | 237 ns | **~1.9x–2.4x vs harness baselines** |
+| **Vec2 Add** *(Batch / Array)* | **100** / 263 ns | — | 525 ns | 4,556 ns | **Batch vs scalar/array loops** |
+| **Vec3 Add** *(Batch / Array)* | **158** / 260 ns | 971 ns | 4,897 ns | 1,712 ns | **SIMD batch vs array loops** |
+| **Quaternion Slerp** | **9,737 ns** | 13,343 ns | 21,682 ns | 25,365 ns | **~1.4x RTM, ~2.2x DX, ~2.6x GLM** |
+| **Quaternion RotateVector** | **1,736 ns** | 3,025 ns | 5,819 ns | 4,454 ns | **~1.7x RTM, ~2.6x GLM, ~3.3x DX** |
+| **Quaternion Normalize** | **960 ns** | 1,972 ns | 1,696 ns | 1,908 ns | **~1.8x–2.0x vs harness baselines** |
+| **Matrix4x4 Inverse** *(Batch)* | **5,684 ns** | 25,780 ns | 9,892 ns | 6,991 ns | **~1.7x DirectX, ~4.5x RTM** |
+| **Matrix4x4 Mul** *(Batch)* | 3,973 ns | 3,972 ns | **3,304 ns** | 8,123 ns | DirectXMath leads (~1.2x), parity with RTM |
 
 **[View Interactive Benchmarks](https://vladhordiychuk.github.io/NuMath/benchmarks.html)** • **[Markdown Report](docs/BENCHMARKS.md)**
 
-### Real-World Impact
-
-**Example: 10,000 2D Particles Update Pass (Add / Integrate)**
-
-```
-GLM vec2 Array:         ~44.5 us per pass
-NuMath Vector2 Array:    ~2.6 us per pass
-NuMath Vec2 Batch:       ~1.0 us per pass
------------------------------------------
-Particle math pass speedup: 17x–45x faster
-```
-
-This keeps vector-heavy gameplay systems (particles, skinning, projectiles, spatial updates) inside L1/L2 cache with minimal CPU overhead, freeing frame budget for physics, AI, and rendering.
+> **Methodology & Scope:** Results come from Google Benchmark (`benchmarks/`, 1,599 cases) in a single-run Release capture (`benchmarks_run.json`); exact ratios vary with CPU frequency scaling and OS noise. In SoA benchmarks, NuMath executes 8-wide AVX2+FMA streams while the `GLM`, `DirectXMath`, and `RTM` harness wrappers step 4 elements per iteration. Reproduce locally with multiple repetitions:
+> ```bash
+> cmake -B build -DNUMATH_BUILD_BENCHMARKS=ON -DNUMATH_USE_AVX2=ON
+> cmake --build build --config Release --target NuMathBenchmarks
+> ./build/benchmarks/Release/NuMathBenchmarks --benchmark_repetitions=5 --benchmark_report_aggregates_only=true
+> ```
 
 ---
 
@@ -155,9 +150,9 @@ doxygen Doxyfile
 
 | Feature | NuMath | RTM | DirectXMath | GLM |
 | :--- | :---: | :---: | :---: | :---: |
-| **Vec2 / Vec3 Batch** | **Fastest** | Fast (Vec3/4) | Moderate | Slowest (scalar Vec2) |
+| **Vec2 / Vec3 Batch** | **Built-in SIMD Batch** | SIMD (Vec3/4) | Storage + Load/Store | Scalar Vec2 / Array |
 | **SoA Batch API** | **AVX2 / SSE** | None | None | None |
-| **Quaternion Slerp / Rotate** | **Fastest** | Fast | Moderate | Slowest |
+| **Quaternion Slerp / Rotate** | **SIMD-accelerated** | SIMD-accelerated | SIMD-accelerated | Scalar / Optional SIMD |
 | **Color Management** | **Linear / sRGB** | None | Packed helpers | None |
 | **Debugger Visualization** | Full Natvis | Partial | Full | Full |
 | **API Design** | Modern C++20 | Low-level C-like | Low-level SIMD | Template-heavy |

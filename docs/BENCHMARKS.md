@@ -4,9 +4,9 @@
 
 **[🏠 Home](../README.md)** • **[⚙️ Installation](INSTALL.md)** • **[📖 API Reference](https://vladhordiychuk.github.io/NuMath/)** • **[🎯 Examples](EXAMPLES.md)** • **[🌐 Interactive HTML](https://vladhordiychuk.github.io/NuMath/benchmarks.html)** • **[🗺️ Roadmap](ROADMAP.md)**
 
-![Tests](https://img.shields.io/badge/Tests-146%2F146%20Passing-success.svg)
-![SIMD](https://img.shields.io/badge/SIMD-SSE%20%7C%20AVX2%20%7C%20FMA%20%7C%20NEON-green.svg)
-![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)
+![Tests](https://img.shields.io/badge/Tests-160%2F160%20Passing-success.svg)
+![SIMD](https://img.shields.io/badge/SIMD-SSE%20%7C%20AVX2%20%7C%20FMA%20%7C%20NEON%20(WIP)-green.svg)
+![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey.svg)
 
 </div>
 
@@ -33,7 +33,7 @@ All benchmarks were conducted using Google Benchmark under identical compiler fl
 
 | Parameter | Specification |
 |:---|:---|
-| **CPU** | x86-64 (12-core, 2.5 GHz base, AVX2 + FMA) |
+| **CPU** | x86-64 (12 logical CPUs / 6C12T, 2.5 GHz base, AVX2 + FMA) |
 | **L1 / L2 / L3 Cache** | 48 KB L1d / 32 KB L1i per core, 1.25 MB L2, 12 MB shared L3 |
 | **OS** | Microsoft Windows 11 64-bit |
 | **Compiler** | Microsoft Visual C++ (Release) |
@@ -54,7 +54,7 @@ NuMath was designed specifically for high-frequency game engines and real-time g
 - ⚡ **Matrix4x4 Determinant & Inverse are 1.25x – 1.48x faster than GLM** using SSE/AVX register-level cofactor calculations.
 - ⚡ **Color & ColorAPI are 2.1x faster** using hardware-accelerated sRGB lookup tables and SIMD linear blending.
 - ⚡ **Structure of Arrays (SoA) processes up to 7.41 Billion floats/second**, outperforming traditional AoS loops by up to **7.5x**.
-- 🛡️ **146 / 146 Unit Tests passing (100% test suite pass rate)** across MSVC (AVX2/SSE), GCC (AVX2), and Clang (AVX2 & Scalar).
+- 🛡️ **160 / 160 Unit Tests passing (100% test suite pass rate)** across MSVC (AVX2/SSE), GCC (AVX2), and Clang (AVX2 & Scalar).
 
 ---
 
@@ -65,6 +65,10 @@ To ensure objective evaluation, tests were measured across three distinct worklo
 1. **Single-Operation In-Register Tests:** Measuring CPU cycle throughput, register allocation, instruction latency, and branch prediction.
 2. **Small Batches (1,024 vectors / matrices):** Completely resident in L1 data cache. Highlights pure arithmetic ALU saturation and loop unrolling efficiency.
 3. **Massive Batches (4,000,000 elements):** Squeezes memory bus throughput and cache hierarchy. Stresses DRAM bandwidth and cache line eviction policies.
+
+> **Fairness & Reproducibility Notes:**
+> - **SIMD Width in SoA Benchmarks:** `NuMath::Batch::SoA` processes 8 floats per iteration via AVX2+FMA (`__m256`), whereas the benchmark harness wrappers for `GLM`, `DirectXMath`, and `RTM` process 4 elements per iteration. Results therefore measure NuMath's batch kernel against those specific harness implementations.
+> - **Single-Run Variance:** The baseline JSON contains 1,599 single-run (`repetitions: 1`) cases; wall times can fluctuate with CPU boost/thermal state. For statistical aggregates (mean/median/CV), run with `--benchmark_repetitions=5 --benchmark_report_aggregates_only=true`.
 
 ---
 
