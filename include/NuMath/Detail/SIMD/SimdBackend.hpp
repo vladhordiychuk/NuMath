@@ -58,13 +58,14 @@ namespace NuMath::Simd
 #endif
 
 	template <typename B>
-	concept BatchBackendConcept = requires(const float* cptr, float* ptr, typename B::Register a, typename B::Register b, float s)
+	concept BatchBackendConcept = requires(const float* cptr, float* ptr, typename B::Register a, typename B::Register b, typename B::Register c, float s)
 	{
 		typename B::Register;
 		{ B::Width } -> std::convertible_to<int>;
 		{ B::Load(cptr) } -> std::same_as<typename B::Register>;
 		{ B::Store(ptr, a) } -> std::same_as<void>;
 		{ B::Stream(ptr, a) } -> std::same_as<void>;
+		{ B::SFence() } -> std::same_as<void>;
 		{ B::SetZero() } -> std::same_as<typename B::Register>;
 		{ B::SetAll(s) } -> std::same_as<typename B::Register>;
 		{ B::Add(a, b) } -> std::same_as<typename B::Register>;
@@ -72,6 +73,7 @@ namespace NuMath::Simd
 		{ B::Mul(a, b) } -> std::same_as<typename B::Register>;
 		{ B::Div(a, b) } -> std::same_as<typename B::Register>;
 		{ B::Neg(a) } -> std::same_as<typename B::Register>;
+		{ B::Fmadd(a, b, c) } -> std::same_as<typename B::Register>;
 	};
 
 	static_assert(BatchBackendConcept<BatchBackend>, "Selected BatchBackend does not satisfy BatchBackendConcept!");} // namespace NuMath::Simd

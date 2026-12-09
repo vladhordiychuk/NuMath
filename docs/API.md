@@ -510,9 +510,9 @@ alignas(32) float vel_x[10000], vel_y[10000], vel_z[10000];
 alignas(32) float out_x[10000], out_y[10000], out_z[10000];
 
 // Zero-overhead stream views
-NuMath::SoAVec3 positions = { pos_x, pos_y, pos_z };
-NuMath::SoAVec3 velocities = { vel_x, vel_y, vel_z };
-NuMath::SoAVec3 results = { out_x, out_y, out_z };
+auto positions  = NuMath::Batch::SoA::MakeView(pos_x, pos_y, pos_z);
+auto velocities = NuMath::Batch::SoA::MakeView(vel_x, vel_y, vel_z);
+auto results    = NuMath::Batch::SoA::MakeView(out_x, out_y, out_z);
 
 size_t count = 10000;
 
@@ -522,8 +522,9 @@ NuMath::Batch::SoA::Add(results, positions, velocities, count);
 // Batch Sub: results = positions - velocities
 NuMath::Batch::SoA::Sub(results, positions, velocities, count);
 
-// Batch Mul: results = positions * velocities
+// Batch Mul (view or scalar): results = positions * velocities / damping
 NuMath::Batch::SoA::Mul(results, positions, velocities, count);
+NuMath::Batch::SoA::Mul(velocities, velocities, 0.99f, count);
 
 // Batch Dot Product: scalar output stream
 alignas(32) float dotProducts[10000];

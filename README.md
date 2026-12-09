@@ -2,9 +2,9 @@
 
 [![NuMath CI](https://github.com/vladhordiychuk/NuMath/actions/workflows/ci.yml/badge.svg)](https://github.com/vladhordiychuk/NuMath/actions/workflows/ci.yml)
 ![C++](https://img.shields.io/badge/C%2B%2B-20-blue.svg)
-![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)
-![SIMD](https://img.shields.io/badge/SIMD-SSE%20%7C%20AVX2%20%7C%20NEON-green.svg)
-![Tests](https://img.shields.io/badge/Tests-146%2F146%20Passing-success.svg)
+![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey.svg)
+![SIMD](https://img.shields.io/badge/SIMD-SSE%20%7C%20AVX2%20%7C%20NEON%20(WIP)-green.svg)
+![Tests](https://img.shields.io/badge/Tests-160%2F160%20Passing-success.svg)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
 
 **High-performance SIMD-accelerated math library for C++20**
@@ -161,7 +161,7 @@ doxygen Doxyfile
 | **Color Management** | **Linear / sRGB** | None | Packed helpers | None |
 | **Debugger Visualization** | Full Natvis | Partial | Full | Full |
 | **API Design** | Modern C++20 | Low-level C-like | Low-level SIMD | Template-heavy |
-| **Cross-Platform** | Win / Linux / macOS | Win / Linux / macOS | Windows-first (portable) | Universal |
+| **Cross-Platform** | Win / Linux (macOS WIP) | Win / Linux / macOS | Windows-first (portable) | Universal |
 
 ---
 
@@ -190,7 +190,7 @@ Batch::SoA::Add(positions, positions, velocities, 10000);
 
 ## Testing & Reliability
 
-* **146 / 146 unit tests passing** (GoogleTest — vectors, matrices, quaternions, transforms, batch, collisions).
+* **160 / 160 unit tests passing** (GoogleTest — vectors, matrices, quaternions, transforms, color, batch/SoA, collisions).
 * **1,599 benchmark cases** comparing against GLM, DirectXMath, and RTM.
 * **Doxygen strict check:** 0 undocumented public symbols, 0 warnings.
 * **Cross-platform CI:** Windows (MSVC AVX2/SSE) and Linux (GCC AVX2, Clang AVX2 & Scalar).
@@ -216,17 +216,17 @@ Full checklist and technical details: **[docs/ROADMAP.md](docs/ROADMAP.md)**.
 - [x] Compact `Storage` types (`Vec2/3/4Storage`, `Mat*Storage`), AoS `Batch` & AVX2/SSE `Batch::SoA` pipelines
 - [x] Unified `BatchBackendConcept` across `AVX`, `SSE`, `NEON`, `Scalar` + FMA-chained `Matrix4x4::Mul`
 - [x] Decoupled `<NuMath/IO/Format.hpp>`, `Ray`, `AABB`, `IntersectRayAABB`
-- [x] 146 unit tests, 1,599 benchmarks (GLM / DirectXMath / RTM), strict 0-warning Doxygen + CI & Pages
+- [x] 160 unit tests, 1,599 benchmarks (GLM / DirectXMath / RTM), strict 0-warning Doxygen + CI & Pages
 
 ### v0.4 — Complete Game Algebra & Tests *(Next)*
 - [ ] `Matrix4x4`: `CreatePerspectiveZO` (`[0, 1]`), `CreatePerspectiveReverseZ`, `CreateOrthographicZO`, `CreateTRS`, `TransformPoint` / `TransformDirection`
 - [ ] `Quaternion`: `Conjugate`, `Nlerp`, `ToEuler`, `LookRotation`, `FromToRotation`, `ToAxisAngle`, `Angle`
 - [ ] `Vector2/3/4` & `Transform`: `DistanceSquared`, `Reflect`, `Project`, `ProjectOnPlane`, `Clamp`, `ClampLength`, `AngleBetween`, `Transform::Lerp`
-- [ ] Unit tests for `Color`, `Core/Math`, `IO/Format`, `MatrixBatch`, `Batch::SoA`, and `Quaternion::Slerp` edge cases
+- [ ] Unit tests for `Core/Math`, `IO/Format`, and `Quaternion::Slerp` edge cases
 
 ### v0.5 — Spatial Geometry & Collisions
 - [ ] Primitives: `Plane`, `Sphere`, `Capsule`, `Triangle`, `Frustum` (6-plane extraction + SIMD culling)
-- [ ] Collisions: NaN-safe `IntersectRayAABB`, `IntersectRayPlane`, `IntersectRaySphere`, `IntersectRayTriangle` (Möller–Trumbore), `IntersectRayCapsule`, `IntersectSphereAABB`, `IntersectAABBFrustum`
+- [ ] Collisions: `IntersectRayPlane`, `IntersectRaySphere`, `IntersectRayTriangle` (Möller–Trumbore), `IntersectRayCapsule`, `IntersectSphereAABB`, `IntersectAABBFrustum`
 
 ### v0.6 — Extended SoA Pipelines
 - [ ] `MatrixBatchSoA` & `QuaternionBatchSoA` (skeletal animation & mass transform pipelines)

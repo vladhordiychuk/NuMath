@@ -7,9 +7,45 @@
 #include <NuMath/Detail/SIMD/SimdBackend.hpp>
 #include <NuMath/Batch/Common/BatchLoopSoA.hpp>
 
+#include <type_traits>
+
 namespace NuMath::Batch::SoA
 {
 	using Backend = NuMath::Simd::BatchBackend;
+
+	// =============================================================
+	// VIEW HELPERS
+	// =============================================================
+
+	/**
+	 * @brief Creates a mutable SoAView from contiguous float stream pointers.
+	 *
+	 * @tparam Ptrs Pointer types convertible to `float*`.
+	 * @param ptrs Component stream pointers (e.g., x, y or x, y, z).
+	 * @return Mutable SoAView wrapping the provided streams.
+	 */
+	template <typename... Ptrs>
+		requires (sizeof...(Ptrs) >= 1 && (std::is_same_v<std::decay_t<Ptrs>, float*> && ...))
+	[[nodiscard]] NU_FORCEINLINE SoAView<sizeof...(Ptrs)> MakeView(Ptrs... ptrs) noexcept
+	{
+		return SoAView<sizeof...(Ptrs)>{ { ptrs... } };
+	}
+
+	/**
+	 * @brief Creates a read-only SoAViewConst from contiguous const float stream pointers.
+	 *
+	 * @tparam Ptrs Pointer types convertible to `const float*`.
+	 * @param ptrs Read-only component stream pointers.
+	 * @return Read-only SoAViewConst wrapping the provided streams.
+	 */
+	template <typename... Ptrs>
+		requires (sizeof...(Ptrs) >= 1 &&
+			!(std::is_same_v<std::decay_t<Ptrs>, float*> && ...) &&
+			(std::is_convertible_v<Ptrs, const float*> && ...))
+	[[nodiscard]] NU_FORCEINLINE SoAViewConst<sizeof...(Ptrs)> MakeView(Ptrs... ptrs) noexcept
+	{
+		return SoAViewConst<sizeof...(Ptrs)>{ { static_cast<const float*>(ptrs)... } };
+	}
 
 	// =============================================================
 	// OPERATIONS
@@ -77,30 +113,67 @@ namespace NuMath::Batch::SoA
 	// PUBLIC API
 	// =============================================================
 
+	/// Component-wise SoA addition: `r[i] = a[i] + b[i]`.
 	template <typename ViewR, typename ViewA, typename ViewB>
+		requires (!std::is_arithmetic_v<ViewB>)
 	NU_FORCEINLINE void Add(ViewR r, ViewA a, ViewB b, size_t count) noexcept
 	{
 		Detail::Batch::SoA::RunBinary<Backend>(r, a, b, count, Ops::Add{});
 	}
 
+	/// Component-wise SoA addition with scalar: `r[i] = a[i] + scalar`.
+	template <typename ViewR, typename ViewA>
+	NU_FORCEINLINE void Add(ViewR r, ViewA a, float scalar, size_t count) noexcept
+	{
+		Detail::Batch::SoA::RunBinaryScalar<Backend>(r, a, scalar, count, Ops::Add{});
+	}
+
+	/// Component-wise SoA subtraction: `r[i] = a[i] - b[i]`.
 	template <typename ViewR, typename ViewA, typename ViewB>
+		requires (!std::is_arithmetic_v<ViewB>)
 	NU_FORCEINLINE void Sub(ViewR r, ViewA a, ViewB b, size_t count) noexcept
 	{
 		Detail::Batch::SoA::RunBinary<Backend>(r, a, b, count, Ops::Sub{});
 	}
 
+	/// Component-wise SoA subtraction with scalar: `r[i] = a[i] - scalar`.
+	template <typename ViewR, typename ViewA>
+	NU_FORCEINLINE void Sub(ViewR r, ViewA a, float scalar, size_t count) noexcept
+	{
+		Detail::Batch::SoA::RunBinaryScalar<Backend>(r, a, scalar, count, Ops::Sub{});
+	}
+
+	/// Component-wise SoA multiplication: `r[i] = a[i] * b[i]`.
 	template <typename ViewR, typename ViewA, typename ViewB>
+		requires (!std::is_arithmetic_v<ViewB>)
 	NU_FORCEINLINE void Mul(ViewR r, ViewA a, ViewB b, size_t count) noexcept
 	{
 		Detail::Batch::SoA::RunBinary<Backend>(r, a, b, count, Ops::Mul{});
 	}
 
+	/// Component-wise SoA multiplication with scalar: `r[i] = a[i] * scalar`.
+	template <typename ViewR, typename ViewA>
+	NU_FORCEINLINE void Mul(ViewR r, ViewA a, float scalar, size_t count) noexcept
+	{
+		Detail::Batch::SoA::RunBinaryScalar<Backend>(r, a, scalar, count, Ops::Mul{});
+	}
+
+	/// Component-wise SoA division: `r[i] = a[i] / b[i]`.
 	template <typename ViewR, typename ViewA, typename ViewB>
+		requires (!std::is_arithmetic_v<ViewB>)
 	NU_FORCEINLINE void Div(ViewR r, ViewA a, ViewB b, size_t count) noexcept
 	{
 		Detail::Batch::SoA::RunBinary<Backend>(r, a, b, count, Ops::Div{});
 	}
 
+	/// Component-wise SoA division by scalar: `r[i] = a[i] / scalar`.
+	template <typename ViewR, typename ViewA>
+	NU_FORCEINLINE void Div(ViewR r, ViewA a, float scalar, size_t count) noexcept
+	{
+		Detail::Batch::SoA::RunBinaryScalar<Backend>(r, a, scalar, count, Ops::Div{});
+	}
+
+	/// Computes dot products across two SoA views: `r[i] = dot(a[i], b[i])`.
 	template <typename ViewR, typename ViewA, typename ViewB>
 	NU_FORCEINLINE void Dot(ViewR r, ViewA a, ViewB b, size_t count) noexcept
 	{
@@ -124,7 +197,7 @@ namespace NuMath::Batch::SoA
 		size_t i = 0;
 		const size_t limit = (count / Pack) * Pack;
 
-		if (count >= Detail::Batch::SoA::kStreamThreshold)
+		if (count >= Detail::Batch::SoA::kStreamThreshold && Detail::Batch::SoA::IsPointerAligned<Backend>(outPtr))
 		{
 			for (; i < limit; i += Pack)
 			{
@@ -133,15 +206,11 @@ namespace NuMath::Batch::SoA
 				{
 					Register va = Backend::Load(a.streams[d] + i);
 					Register vb = Backend::Load(b.streams[d] + i);
-#if NU_HAS_FMA
-					sum = _mm256_fmadd_ps(va, vb, sum);
-#else
-					sum = Backend::Add(sum, Backend::Mul(va, vb));
-#endif
+					sum = Backend::Fmadd(va, vb, sum);
 				}
 				Backend::Stream(outPtr + i, sum);
 			}
-			_mm_sfence();
+			Backend::SFence();
 		}
 		else
 		{
@@ -152,11 +221,7 @@ namespace NuMath::Batch::SoA
 				{
 					Register va = Backend::Load(a.streams[d] + i);
 					Register vb = Backend::Load(b.streams[d] + i);
-#if NU_HAS_FMA
-					sum = _mm256_fmadd_ps(va, vb, sum);
-#else
-					sum = Backend::Add(sum, Backend::Mul(va, vb));
-#endif
+					sum = Backend::Fmadd(va, vb, sum);
 				}
 				Backend::Store(outPtr + i, sum);
 			}
@@ -177,9 +242,11 @@ namespace NuMath::Batch::SoA
 	// CONVERSION (AoS <-> SoA)
 	// =============================================================
 
+	/// Converts an Array-of-Structures Vec4Storage buffer into a 4-stream SoA layout.
 	NU_FORCEINLINE void Pack(SoAVec4 dst, const Vec4Storage* NU_RESTRICT src, size_t count) noexcept
 	{
 		size_t i = 0;
+#if !defined(NU_MATH_FORCE_SCALAR) && NU_USE_SSE
 		for (; i + 4 <= count; i += 4)
 		{
 			__m128 r0 = _mm_loadu_ps(reinterpret_cast<const float*>(src + i + 0));
@@ -194,6 +261,7 @@ namespace NuMath::Batch::SoA
 			_mm_storeu_ps(dst.streams[2] + i, r2);
 			_mm_storeu_ps(dst.streams[3] + i, r3);
 		}
+#endif
 		for (; i < count; ++i)
 		{
 			dst.streams[0][i] = src[i].x;
@@ -203,9 +271,11 @@ namespace NuMath::Batch::SoA
 		}
 	}
 
+	/// Converts a 4-stream SoA layout back into an Array-of-Structures Vec4Storage buffer.
 	NU_FORCEINLINE void Unpack(Vec4Storage* NU_RESTRICT dst, SoAVec4Const src, size_t count) noexcept
 	{
 		size_t i = 0;
+#if !defined(NU_MATH_FORCE_SCALAR) && NU_USE_SSE
 		for (; i + 4 <= count; i += 4)
 		{
 			__m128 r0 = _mm_loadu_ps(src.streams[0] + i);
@@ -220,6 +290,7 @@ namespace NuMath::Batch::SoA
 			_mm_storeu_ps(reinterpret_cast<float*>(dst + i + 2), r2);
 			_mm_storeu_ps(reinterpret_cast<float*>(dst + i + 3), r3);
 		}
+#endif
 		for (; i < count; ++i)
 		{
 			dst[i].x = src.streams[0][i];

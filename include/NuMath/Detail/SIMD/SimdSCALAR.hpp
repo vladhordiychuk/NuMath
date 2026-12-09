@@ -164,6 +164,11 @@ namespace NuMath::Detail
 		{
 		}
 
+		[[nodiscard]] static NU_FORCEINLINE NuVec4 Fmadd(const NuVec4& a, const NuVec4& b, const NuVec4& c) noexcept
+		{
+			return { a.x * b.x + c.x, a.y * b.y + c.y, a.z * b.z + c.z, a.w * b.w + c.w };
+		}
+
 		// \copydoc NuMath::VectorAPI::Set
 		[[nodiscard]] static NU_FORCEINLINE NuVec4 Set(float x, float y, float z = 0.0f, float w = 0.0f) noexcept
 		{

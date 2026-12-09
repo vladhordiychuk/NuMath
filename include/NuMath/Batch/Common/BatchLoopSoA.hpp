@@ -13,10 +13,31 @@ namespace NuMath::Detail::Batch::SoA
 
 	inline constexpr size_t kStreamThreshold = 32768;
 
+	template <typename Backend, typename View>
+	[[nodiscard]] NU_FORCEINLINE bool AreStreamsAligned(const View& view) noexcept
+	{
+		constexpr uintptr_t alignment = static_cast<uintptr_t>(Backend::Width) * sizeof(float);
+		for (size_t d = 0; d < View::Size; ++d)
+		{
+			if ((reinterpret_cast<uintptr_t>(view.streams[d]) % alignment) != 0)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	template <typename Backend>
+	[[nodiscard]] NU_FORCEINLINE bool IsPointerAligned(const float* ptr) noexcept
+	{
+		constexpr uintptr_t alignment = static_cast<uintptr_t>(Backend::Width) * sizeof(float);
+		return (reinterpret_cast<uintptr_t>(ptr) % alignment) == 0;
+	}
+
 	template <typename Backend, typename ViewR, typename ViewA, typename Op>
 	NU_FORCEINLINE void RunUnary(ViewR r, ViewA a, size_t count, Op op) noexcept
 	{
-		NU_MATH_ASSERT((AreDimensionsEqual<ViewR, ViewA>), "Unary: Input and Output dimensions must match!");
+		static_assert(AreDimensionsEqual<ViewR, ViewA>, "Unary: Input and Output dimensions must match!");
 
 		using Register = typename Backend::Register;
 		constexpr size_t N = ViewR::Size;
@@ -24,7 +45,7 @@ namespace NuMath::Detail::Batch::SoA
 
 		const size_t limit = (count / Pack) * Pack;
 
-		if (count >= kStreamThreshold)
+		if (count >= kStreamThreshold && AreStreamsAligned<Backend>(r))
 		{
 			size_t i = 0;
 			for (; i < limit; i += Pack)
@@ -35,7 +56,7 @@ namespace NuMath::Detail::Batch::SoA
 					Backend::Stream(r.streams[d] + i, op(va));
 				}
 			}
-			_mm_sfence();
+			Backend::SFence();
 			for (; i < count; ++i)
 			{
 				for (size_t d = 0; d < N; ++d)
@@ -67,7 +88,7 @@ namespace NuMath::Detail::Batch::SoA
 	template <typename Backend, typename ViewR, typename ViewA, typename ViewB, typename Op>
 	NU_FORCEINLINE void RunBinary(ViewR r, ViewA a, ViewB b, size_t count, Op op) noexcept
 	{
-		NU_MATH_ASSERT((AreDimensionsEqual<ViewR, ViewA> && AreDimensionsEqual<ViewA, ViewB>), "Binary: All dimensions must match!");
+		static_assert(AreDimensionsEqual<ViewR, ViewA> && AreDimensionsEqual<ViewA, ViewB>, "Binary: All dimensions must match!");
 
 		using Register = typename Backend::Register;
 		constexpr size_t N = ViewR::Size;
@@ -75,7 +96,7 @@ namespace NuMath::Detail::Batch::SoA
 
 		const size_t limit = (count / Pack) * Pack;
 
-		if (count >= kStreamThreshold)
+		if (count >= kStreamThreshold && AreStreamsAligned<Backend>(r))
 		{
 			size_t i = 0;
 			for (; i < limit; i += Pack)
@@ -87,7 +108,7 @@ namespace NuMath::Detail::Batch::SoA
 					Backend::Stream(r.streams[d] + i, op(va, vb));
 				}
 			}
-			_mm_sfence();
+			Backend::SFence();
 			for (; i < count; ++i)
 			{
 				for (size_t d = 0; d < N; ++d)
@@ -118,10 +139,62 @@ namespace NuMath::Detail::Batch::SoA
 		}
 	}
 
+	template <typename Backend, typename ViewR, typename ViewA, typename Op>
+	NU_FORCEINLINE void RunBinaryScalar(ViewR r, ViewA a, float scalar, size_t count, Op op) noexcept
+	{
+		static_assert(AreDimensionsEqual<ViewR, ViewA>, "BinaryScalar: Input and Output dimensions must match!");
+
+		using Register = typename Backend::Register;
+		constexpr size_t N = ViewR::Size;
+		constexpr size_t Pack = Backend::Width;
+
+		const size_t limit = (count / Pack) * Pack;
+		const Register vs = Backend::SetAll(scalar);
+
+		if (count >= kStreamThreshold && AreStreamsAligned<Backend>(r))
+		{
+			size_t i = 0;
+			for (; i < limit; i += Pack)
+			{
+				for (size_t d = 0; d < N; ++d)
+				{
+					Register va = Backend::Load(a.streams[d] + i);
+					Backend::Stream(r.streams[d] + i, op(va, vs));
+				}
+			}
+			Backend::SFence();
+			for (; i < count; ++i)
+			{
+				for (size_t d = 0; d < N; ++d)
+				{
+					r.streams[d][i] = op(a.streams[d][i], scalar);
+				}
+			}
+		}
+		else
+		{
+			for (size_t d = 0; d < N; ++d)
+			{
+				const float* NU_RESTRICT pa = a.streams[d];
+				float* NU_RESTRICT pr = r.streams[d];
+				size_t i = 0;
+				for (; i < limit; i += Pack)
+				{
+					Register va = Backend::Load(pa + i);
+					Backend::Store(pr + i, op(va, vs));
+				}
+				for (; i < count; ++i)
+				{
+					pr[i] = op(pa[i], scalar);
+				}
+			}
+		}
+	}
+
 	template <typename Backend, typename ViewR, typename ViewA, typename ViewB, typename ViewC, typename Op>
 	NU_FORCEINLINE void RunTernary(ViewR r, ViewA a, ViewB b, ViewC c, size_t count, Op op) noexcept
 	{
-		NU_MATH_ASSERT((AreDimensionsEqual<ViewR, ViewA> && AreDimensionsEqual<ViewA, ViewB> && AreDimensionsEqual<ViewA, ViewC>), "Ternary: All dimensions must match!");
+		static_assert(AreDimensionsEqual<ViewR, ViewA> && AreDimensionsEqual<ViewA, ViewB> && AreDimensionsEqual<ViewA, ViewC>, "Ternary: All dimensions must match!");
 
 		using Register = typename Backend::Register;
 		constexpr size_t Pack = Backend::Width;
@@ -129,7 +202,7 @@ namespace NuMath::Detail::Batch::SoA
 
 		const size_t limit = (count / Pack) * Pack;
 
-		if (count >= kStreamThreshold)
+		if (count >= kStreamThreshold && AreStreamsAligned<Backend>(r))
 		{
 			for (size_t d = 0; d < N; ++d)
 			{
@@ -150,7 +223,7 @@ namespace NuMath::Detail::Batch::SoA
 					pr[i] = op(pa[i], pb[i], pc[i]);
 				}
 			}
-			_mm_sfence();
+			Backend::SFence();
 		}
 		else
 		{
@@ -175,4 +248,4 @@ namespace NuMath::Detail::Batch::SoA
 			}
 		}
 	}
-} // namespace NuMath::Detail::Batch
+} // namespace NuMath::Detail::Batch::SoA

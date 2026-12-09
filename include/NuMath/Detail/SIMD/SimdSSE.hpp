@@ -204,6 +204,15 @@ namespace NuMath::Detail
 			_mm_sfence();
 		}
 
+		[[nodiscard]] static NU_FORCEINLINE NuVec4 NU_VECTORCALL Fmadd(NuVec4 a, NuVec4 b, NuVec4 c) noexcept
+		{
+#if NU_HAS_FMA
+			return _mm_fmadd_ps(a, b, c);
+#else
+			return _mm_add_ps(_mm_mul_ps(a, b), c);
+#endif
+		}
+
 		// \copydoc NuEngine::Math::VectorAPI::Set
 		[[nodiscard]] static NU_FORCEINLINE NuVec4 NU_VECTORCALL Set(float x, float y, float z = 0.0f, float w = 0.0f) noexcept
 		{

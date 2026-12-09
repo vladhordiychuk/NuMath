@@ -4,17 +4,23 @@
 #pragma once
 
 #include <NuMath/Core/Common.hpp>
+#include <NuMath/Core/Constants.hpp>
 #include <NuMath/Algebra/Vector/Vector3.hpp>
 #include <NuMath/Geometry/Primitives/Ray.hpp>
 #include <NuMath/Geometry/Primitives/AABB.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace NuMath::Geometry
 {
 	/**
 	 * @brief Tests intersection between a ray and an axis-aligned bounding box (AABB)
-	 * using the SIMD-accelerated slab method.
+	 * using a NaN-safe, zero-direction-safe slab method.
+	 *
+	 * Handles axis-aligned rays (zero direction components), rays lying on slab
+	 * boundaries, and rays originating inside the box (returning `outT = 0.0f`).
 	 *
 	 * @param ray The ray.
 	 * @param aabb The axis-aligned bounding box.
@@ -24,28 +30,50 @@ namespace NuMath::Geometry
 	[[nodiscard]] NU_FORCEINLINE bool IntersectRayAABB(const Ray& ray, const AABB& aabb, float& outT) noexcept
 	{
 		const Vector3 rayOrigin = ray.Origin();
-		const Vector3 rayDir = ray.Direction();
-		const Vector3 boxMin = aabb.Min();
-		const Vector3 boxMax = aabb.Max();
+		const Vector3 rayDir    = ray.Direction();
+		const Vector3 boxMin    = aabb.Min();
+		const Vector3 boxMax    = aabb.Max();
 
-		const Vector3 invDir = 1.0f / rayDir;
+		const float origin[3] = { rayOrigin.X(), rayOrigin.Y(), rayOrigin.Z() };
+		const float dir[3]    = { rayDir.X(),    rayDir.Y(),    rayDir.Z()    };
+		const float bMin[3]   = { boxMin.X(),    boxMin.Y(),    boxMin.Z()    };
+		const float bMax[3]   = { boxMax.X(),    boxMax.Y(),    boxMax.Z()    };
 
-		const Vector3 t1 = (boxMin - rayOrigin) * invDir;
-		const Vector3 t2 = (boxMax - rayOrigin) * invDir;
+		float tNear = 0.0f;
+		float tFar  = std::numeric_limits<float>::infinity();
 
-		const Vector3 tMin = t1.Min(t2);
-		const Vector3 tMax = t1.Max(t2);
-
-		const float tNear = std::max({ tMin.X(), tMin.Y(), tMin.Z(), 0.0f });
-		const float tFar  = std::min({ tMax.X(), tMax.Y(), tMax.Z() });
-
-		if (tNear <= tFar)
+		for (int axis = 0; axis < 3; ++axis)
 		{
-			outT = tNear;
-			return true;
+			if (std::abs(dir[axis]) < NU_DIVISION_EPSILON<float>)
+			{
+				if (origin[axis] < bMin[axis] || origin[axis] > bMax[axis])
+				{
+					return false;
+				}
+			}
+			else
+			{
+				const float invD = 1.0f / dir[axis];
+				float t1 = (bMin[axis] - origin[axis]) * invD;
+				float t2 = (bMax[axis] - origin[axis]) * invD;
+
+				if (t1 > t2)
+				{
+					std::swap(t1, t2);
+				}
+
+				tNear = std::max(tNear, t1);
+				tFar  = std::min(tFar, t2);
+
+				if (tNear > tFar)
+				{
+					return false;
+				}
+			}
 		}
 
-		return false;
+		outT = tNear;
+		return true;
 	}
 
 	/**

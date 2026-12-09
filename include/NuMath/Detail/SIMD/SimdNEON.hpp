@@ -129,6 +129,15 @@ namespace NuMath::Detail
 			vst1q_f32(ptr, val);
 		}
 
+		static NU_FORCEINLINE void SFence() noexcept
+		{
+		}
+
+		[[nodiscard]] static NU_FORCEINLINE NuVec4 Fmadd(NuVec4 a, NuVec4 b, NuVec4 c) noexcept
+		{
+			return vfmaq_f32(c, a, b);
+		}
+
 		// \copydoc NuMath::VectorAPI::Set
 		[[nodiscard]] static NU_FORCEINLINE NuVec4 Set(float x, float y, float z = 0.0f, float w = 0.0f) noexcept
 		{

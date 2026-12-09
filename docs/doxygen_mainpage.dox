@@ -12,7 +12,7 @@
  * - **Batch & SoA:** NuMath::Batch, NuMath::Batch::SoA
  *
  * @section sec_arch Architecture Overview
- * - **Register-Aligned Compute Types:** `Vector2/3/4`, `Matrix2x2/3x3/4x4`, `Quaternion`, `Transform`, `Color` keep data directly in 128-bit SIMD registers (`SSE` / `AVX2+FMA` / `NEON`, with `Scalar` fallback).
+ * - **Register-Aligned Compute Types:** `Vector2/3/4`, `Matrix2x2/3x3/4x4`, `Quaternion`, `Transform`, `Color` keep data directly in 128-bit SIMD registers (`SSE` / `AVX2+FMA` / `NEON (WIP)`, with `Scalar` fallback).
  * - **Compact Storage Tier:** `Vec2Storage`, `Vec3Storage`, `Vec4Storage`, `Mat2Storage`, `Mat3Storage`, `Mat4Storage` for tight cache-friendly arrays and GPU buffers without padding waste.
  * - **AoS & SoA Batch Pipelines:** Explicit 4-wide / 8-wide SIMD loops in NuMath::Batch and NuMath::Batch::SoA.
  * - **Decoupled Formatting:** Core math headers avoid `<string>`, `<format>`, and `<ostream>`. Include `<NuMath/IO/Format.hpp>` only where text formatting is needed.

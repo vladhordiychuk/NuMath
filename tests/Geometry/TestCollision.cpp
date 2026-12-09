@@ -32,6 +32,30 @@ namespace NuMath::Tests
 		EXPECT_FALSE(hit);
 	}
 
+	TEST(CollisionTest, RayAABBAxisAlignedAndBoundarySafe)
+	{
+		AABB box(Vector3(0.0f, 0.0f, 0.0f), Vector3(2.0f, 2.0f, 2.0f));
+
+		// Ray parallel to X and Y slabs, lying exactly on X=0 boundary (0 * inf NaN edge case)
+		Ray onBoundary(Vector3(0.0f, 1.0f, -5.0f), Vector3(0.0f, 0.0f, 1.0f));
+		float t = -1.0f;
+		EXPECT_TRUE(IntersectRayAABB(onBoundary, box, t));
+		EXPECT_NEAR(t, 5.0f, 1e-4f);
+
+		// Axis-aligned ray strictly outside X slab must miss cleanly without div-by-zero assert
+		Ray outsideParallel(Vector3(3.0f, 1.0f, -5.0f), Vector3(0.0f, 0.0f, 1.0f));
+		EXPECT_FALSE(IntersectRayAABB(outsideParallel, box, t));
+
+		// Ray originating inside the box hits at t = 0
+		Ray inside(Vector3(1.0f, 1.0f, 1.0f), Vector3(0.0f, 1.0f, 0.0f));
+		EXPECT_TRUE(IntersectRayAABB(inside, box, t));
+		EXPECT_NEAR(t, 0.0f, 1e-4f);
+
+		// Ray pointing away from the box must miss
+		Ray behind(Vector3(1.0f, 1.0f, -5.0f), Vector3(0.0f, 0.0f, -1.0f));
+		EXPECT_FALSE(IntersectRayAABB(behind, box, t));
+	}
+
 	TEST(CollisionTest, AABBOverlap)
 	{
 		AABB b1(Vector3(0.0f, 0.0f, 0.0f), Vector3(2.0f, 2.0f, 2.0f));

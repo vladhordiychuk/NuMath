@@ -30,17 +30,22 @@ namespace NuMath::Detail
 
 		[[nodiscard]] static NU_FORCEINLINE Register Load(const float* ptr) noexcept
 		{
-			return _mm256_load_ps(ptr);
+			return _mm256_loadu_ps(ptr);
 		}
 
 		static NU_FORCEINLINE void Store(float* ptr, Register val) noexcept
 		{
-			_mm256_store_ps(ptr, val);
+			_mm256_storeu_ps(ptr, val);
 		}
 
 		static NU_FORCEINLINE void Stream(float* ptr, Register val) noexcept
 		{
 			_mm256_stream_ps(ptr, val);
+		}
+
+		static NU_FORCEINLINE void SFence() noexcept
+		{
+			_mm_sfence();
 		}
 
 		[[nodiscard]] static NU_FORCEINLINE Register SetZero() noexcept
@@ -80,6 +85,15 @@ namespace NuMath::Detail
 		[[nodiscard]] static NU_FORCEINLINE Register Neg(Register a) noexcept
 		{
 			return _mm256_xor_ps(a, _mm256_set1_ps(-0.0f));
+		}
+
+		[[nodiscard]] static NU_FORCEINLINE Register Fmadd(Register a, Register b, Register c) noexcept
+		{
+#if NU_HAS_FMA
+			return _mm256_fmadd_ps(a, b, c);
+#else
+			return _mm256_add_ps(_mm256_mul_ps(a, b), c);
+#endif
 		}
 
 	}; // struct AVX_Traits
