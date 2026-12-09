@@ -14,69 +14,50 @@
 
 ## Why NuMath?
 
-<table width="100%">
-<tr>
-<td width="50%" valign="top">
-
-### Fast Vector2 & Batch
+### Fast Vector2 & Batch Processing
 ```cpp
-// Update 1,024 particles
+// Particle system update (1,024 particles)
 for (auto& p : particles)
 {
     p.pos += p.vel * dt;
 }
 
-// NuMath Batch:   100 ns
-// NuMath Vec2:    263 ns
-// GLM vec2:     4,556 ns
+// NuMath Vec2 Batch:    100 ns  (45x GLM)
+// NuMath Vector2:       263 ns  (17x GLM)
+// GLM vec2:           4,556 ns
 ```
 
-</td>
-<td width="50%" valign="top">
-
-### Linear Color Workflow
+### Built-in Linear Color Workflow
 ```cpp
-// sRGB -> Linear (not in GLM)
-Color ui = Color::FromBytes(255,128,64);
-Color tint(0.8f, 0.6f, 0.4f);
+// Enforced sRGB -> Linear conversion (not in GLM)
+Color ui   = Color::FromBytes(255, 128, 64);
+Color tint = Color(0.8f, 0.6f, 0.4f);
 
-// Physically correct linear math
+// Physically correct math in linear space
 Color result = ui * tint;
 
-// Linear -> sRGB RGBA32
+// Explicit conversion back to sRGB RGBA32
 uint32_t out = result.ToRGBA32();
 ```
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### Batch SoA (AVX2 / SSE)
+### Batch SoA Processing (AVX2 / SSE)
 ```cpp
-// 10,000 vectors in SoA layout
+// Process 10,000 vectors in Structure-of-Arrays layout
 alignas(32) float x[10000], y[10000];
-auto v = Batch::SoA::MakeView(x, y);
+auto view = Batch::SoA::MakeView(x, y);
 
-// 4-8 floats per CPU cycle
-Batch::SoA::Mul(v, v, 0.99f, 10000);
+// AVX2 / SSE: 4–8 floats per CPU cycle
+Batch::SoA::Mul(view, view, 0.99f, 10000);
 ```
 
-</td>
-<td width="50%" valign="top">
-
-### Rich Debugging (Natvis)
+### Rich Debugging (Visual Studio Natvis)
 ```text
-// Visual Studio debugger view:
-Vector3   { x=1.5, y=2.3, z=-0.8 }
-Matrix4x4 [Rows] / [Cols] / [SIMD]
-Color     { R=0.8, G=0.6, B=0.4 }
-          [8-bit]: 204, 153, 102
+// Visual Studio Natvis debugger view:
+Vector3 pos   { x=1.5, y=2.3, z=-0.8 }
+Matrix4x4     [Rows] / [Columns] / [SIMD]
+Color tint    { R=0.8, G=0.6, B=0.4 }
+              [8-bit]: R=204, G=153, B=102
 ```
-
-</td>
-</tr>
-</table>
 
 ---
 
